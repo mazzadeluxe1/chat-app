@@ -282,8 +282,12 @@
                     <h3 class="font-bold mb-2 dark:text-white">通報履歴</h3>
                     <div id="admin-reports-list" class="space-y-2 text-sm"></div>
                 </div>
+                <!-- 追加: 会話ログ閲覧 -->
+                <div class="bg-white dark:bg-slate-700 p-4 rounded-2xl shadow-sm border dark:border-slate-600 mt-4">
+                    <h3 class="font-bold mb-2 dark:text-white">すべての会話ログ (管理者用)</h3>
+                    <div id="admin-chats-list" class="space-y-2 text-sm"></div>
+                </div>
             </div>
-
         </div>
     </div>
 </div>
@@ -688,6 +692,26 @@
                 const onlineMark = friendInfo.isOnline ? '<span class="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 border-2 border-white dark:border-slate-700 rounded-full"></span>' : '';
                 const unreadBadge = unreadNum > 0 ? `<span class="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full shadow">${unreadNum}</span>` : '';
 
+                // ★追加: 最終ログイン日時の計算
+                let lastActiveText = "";
+                if (friendInfo.isOnline) {
+                    lastActiveText = "オンライン";
+                } else if (friendInfo.lastActive) {
+                    const diffMs = Date.now() - friendInfo.lastActive.toDate().getTime();
+                    const diffMins = Math.floor(diffMs / 60000);
+                    const diffHours = Math.floor(diffMins / 60);
+                    const diffDays = Math.floor(diffHours / 24);
+                    if (diffMins < 60) {
+                        lastActiveText = `最終ログイン: ${diffMins}分前`;
+                    } else if (diffHours < 24) {
+                        lastActiveText = `最終ログイン: ${diffHours}時間前`;
+                    } else {
+                        lastActiveText = `最終ログイン: ${diffDays}日前`;
+                    }
+                } else {
+                    lastActiveText = "最終ログイン: 不明";
+                }
+
                 const div = document.createElement('div');
                 div.className = "flex justify-between items-center bg-white dark:bg-slate-700 p-3 rounded-xl shadow-sm border dark:border-slate-600";
                 div.innerHTML = `
@@ -697,7 +721,10 @@
                             ${onlineMark}
                         </div>
                         <div class="flex flex-col truncate">
-                            <span class="font-bold dark:text-white text-sm truncate">${friendName}</span>
+                            <span class="font-bold dark:text-white text-sm truncate">
+                                ${friendName}
+                                <span class="text-[10px] text-gray-400 font-normal ml-1">${lastActiveText}</span>
+                            </span>
                             ${friendStatus ? `<span class="text-xs text-gray-500 dark:text-gray-400 truncate">${friendStatus}</span>` : ''}
                         </div>
                     </div>
@@ -815,7 +842,56 @@
                 }
 
                 const textBody = document.createElement('div');
-                textBody.textContent = msg.text;
+                const urlRegex = /(https?:\/\/[^\s]+)/g;
+                
+                // セキュリティ対策（XSS防止）をしてからURLをリンク化
+                const safeText = msg.text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                const linkColor = isMine ? 'text-blue-200 hover:text-blue-100' : 'text-blue-500 hover:text-blue-600 dark:text-blue-400';
+                textBody.innerHTML = safeText.replace(urlRegex, `<a href="$1" target="_blank" class="${linkColor} underline break-all">$1</a>`);
+                bubble.appendChild(textBody);
+
+                // OGPプレビューの生成
+                const urls = msg.text.match(urlRegex);
+                if (urls && urls.length > 0) {
+                    const previewContainer = document.createElement('div');
+                    previewContainer.className = "mt-2 space-y-2";
+                    urls.forEach(url => {
+                        const card = document.createElement('a');
+                        card.href = url;
+                        card.target = "_blank";
+                        card.className = `block border rounded-xl overflow-hidden flex shadow-sm hover:shadow transition no-underline text-left text-xs ${isMine ? 'bg-navy-600 border-navy-400 text-white' : 'bg-gray-50 dark:bg-slate-800 border-gray-200 dark:border-slate-600 text-gray-800 dark:text-gray-200'}`;
+                        
+                        // ロード中の仮表示
+                        card.innerHTML = `<div class="p-3 flex-1 overflow-hidden">
+                            <div class="font-bold truncate text-sm mb-1">${url}</div>
+                            <div class="text-xs opacity-80 truncate">プレビューを読み込んでいます...</div>
+                        </div>`;
+                        previewContainer.appendChild(card);
+                        
+                        // 無料APIを使ってOGP情報を取得
+                        fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`)
+                            .then(res => res.json())
+                            .then(data => {
+                                if(data.status === 'success') {
+                                    const img = data.data.image?.url || '';
+                                    const title = data.data.title || url;
+                                    const desc = data.data.description || '';
+                                    card.innerHTML = `
+                                        ${img ? `<div class="w-16 h-16 bg-gray-200 dark:bg-slate-700 flex-shrink-0"><img src="${img}" class="w-full h-full object-cover"></div>` : ''}
+                                        <div class="p-2 flex-1 overflow-hidden flex flex-col justify-center">
+                                            <div class="font-bold truncate leading-tight">${title}</div>
+                                            <div class="text-[10px] opacity-80 line-clamp-2 mt-1">${desc}</div>
+                                        </div>
+                                    `;
+                                } else {
+                                    card.innerHTML = `<div class="p-2 flex-1 overflow-hidden"><div class="font-bold truncate">${url}</div></div>`;
+                                }
+                            }).catch(() => {
+                                card.innerHTML = `<div class="p-2 flex-1 overflow-hidden"><div class="font-bold truncate">${url}</div></div>`;
+                            });
+                    });
+                    bubble.appendChild(previewContainer);
+                }
                 bubble.appendChild(textBody);
                 wrapper.appendChild(bubble);
 
@@ -955,6 +1031,75 @@
                 div.innerHTML = `<p class="text-xs text-gray-500">通報者: ${r.reportedBy} 👉 対象: ${r.sender}</p><p class="font-bold text-red-600 dark:text-red-400 mt-1">${r.text}</p>`;
                 list.appendChild(div);
             });
+        });
+
+        // すべての会話ログの監視と表示
+        onSnapshot(query(collection(db, "chatApp_friendRequests"), where("status", "==", "accepted")), async (snapshot) => {
+            const list = document.getElementById('admin-chats-list');
+            list.innerHTML = "";
+            const chats = new Set();
+            const chatDetails = [];
+
+            // 存在するフレンドペアからチャットIDを生成
+            snapshot.forEach(docSnap => {
+                const d = docSnap.data();
+                const chatId = [d.from, d.to].sort().join("_");
+                if (!chats.has(chatId)) {
+                    chats.add(chatId);
+                    chatDetails.push({ chatId, u1: d.from, u2: d.to });
+                }
+            });
+
+            for (const chat of chatDetails) {
+                const u1Name = await getUserName(chat.u1);
+                const u2Name = await getUserName(chat.u2);
+                
+                const div = document.createElement('div');
+                div.className = "border dark:border-slate-500 rounded-xl overflow-hidden mb-2 bg-gray-50 dark:bg-slate-800";
+                
+                const header = document.createElement('button');
+                header.className = "w-full text-left p-3 font-bold flex justify-between items-center hover:bg-gray-100 dark:hover:bg-slate-700 transition";
+                header.innerHTML = `<span class="dark:text-white">${u1Name} ↔ ${u2Name}</span><span class="text-xs text-gray-500">▼ タップで表示</span>`;
+                
+                const content = document.createElement('div');
+                content.className = "hidden p-3 bg-white dark:bg-slate-700 max-h-64 overflow-y-auto space-y-3 text-xs border-t dark:border-slate-500";
+                
+                // アコーディオン開閉とメッセージの取得
+                header.onclick = () => {
+                    const isHidden = content.classList.contains('hidden');
+                    content.classList.toggle('hidden');
+                    if (isHidden && content.innerHTML === "") {
+                        content.innerHTML = '<p class="text-center text-gray-500">読み込み中...</p>';
+                        onSnapshot(query(collection(db, `chatApp_chats/${chat.chatId}/messages`), orderBy("timestamp", "asc")), (msgSnap) => {
+                            content.innerHTML = "";
+                            if (msgSnap.empty) {
+                                content.innerHTML = '<p class="text-center text-gray-500">まだメッセージはありません。</p>';
+                            }
+                            msgSnap.forEach(mDoc => {
+                                const m = mDoc.data();
+                                const p = document.createElement('div');
+                                const time = m.timestamp ? new Date(m.timestamp.toDate()).toLocaleString([], { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : "";
+                                const senderName = m.sender === chat.u1 ? u1Name : u2Name;
+                                const isSenderU1 = m.sender === chat.u1;
+                                
+                                p.className = `flex flex-col ${isSenderU1 ? 'items-start' : 'items-end'}`;
+                                p.innerHTML = `
+                                    <span class="text-[10px] text-gray-500 dark:text-gray-400 mb-0.5">${senderName} • ${time}</span>
+                                    <div class="px-3 py-2 rounded-xl max-w-[85%] break-words ${isSenderU1 ? 'bg-gray-200 dark:bg-slate-600 text-black dark:text-white' : 'bg-blue-100 dark:bg-blue-900 text-blue-900 dark:text-blue-100'}">
+                                        ${m.text.replace(/</g, "&lt;").replace(/>/g, "&gt;")}
+                                    </div>
+                                `;
+                                content.appendChild(p);
+                            });
+                            content.scrollTop = content.scrollHeight;
+                        });
+                    }
+                };
+                
+                div.appendChild(header);
+                div.appendChild(content);
+                list.appendChild(div);
+            }
         });
     }
 
