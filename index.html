@@ -82,22 +82,26 @@
         <header class="bg-navy-700 text-white rounded-b-3xl shadow-lg pt-4 pb-2 px-2 z-10">
             <div class="text-center mb-3 text-sm font-medium tracking-wider opacity-80" id="user-display-name"></div>
             <nav class="flex justify-around items-center">
-                <button onclick="switchTab('friends')" class="nav-btn relative flex flex-col items-center p-2 rounded-xl hover:bg-navy-600 transition w-1/4">
+                <button onclick="switchTab('friends')" class="nav-btn relative flex flex-col items-center p-2 rounded-xl hover:bg-navy-600 transition flex-1">
                     <span id="total-unread-badge" class="hidden absolute top-1 right-1/4 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow">0</span>
                     <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-                    <span class="text-xs">フレンド</span>
+                    <span class="text-[10px] md:text-xs font-bold">フレンド</span>
                 </button>
-                <button onclick="switchTab('profile')" class="nav-btn flex flex-col items-center p-2 rounded-xl hover:bg-navy-600 transition w-1/4">
+                <button onclick="switchTab('calendar')" class="nav-btn flex flex-col items-center p-2 rounded-xl hover:bg-navy-600 transition flex-1">
+                    <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    <span class="text-[10px] md:text-xs font-bold">予定</span>
+                </button>
+                <button onclick="switchTab('profile')" class="nav-btn flex flex-col items-center p-2 rounded-xl hover:bg-navy-600 transition flex-1">
                     <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
-                    <span class="text-xs">プロフ</span>
+                    <span class="text-[10px] md:text-xs font-bold">プロフ</span>
                 </button>
-                <button onclick="switchTab('settings')" class="nav-btn flex flex-col items-center p-2 rounded-xl hover:bg-navy-600 transition w-1/4">
+                <button onclick="switchTab('settings')" class="nav-btn flex flex-col items-center p-2 rounded-xl hover:bg-navy-600 transition flex-1">
                     <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                    <span class="text-xs">設定</span>
+                    <span class="text-[10px] md:text-xs font-bold">設定</span>
                 </button>
-                <button id="admin-nav-btn" onclick="switchTab('admin')" class="hidden nav-btn flex flex-col items-center p-2 rounded-xl bg-red-600 hover:bg-red-700 transition w-1/4">
+                <button id="admin-nav-btn" onclick="switchTab('admin')" class="hidden nav-btn flex flex-col items-center p-2 rounded-xl bg-red-600 hover:bg-red-700 transition flex-1">
                     <svg class="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
-                    <span class="text-xs">管理者</span>
+                    <span class="text-[10px] md:text-xs font-bold">管理者</span>
                 </button>
             </nav>
         </header>
@@ -142,14 +146,42 @@
                 </div>
             </div>
 
+            <!-- カレンダータブ (新規) -->
+            <div id="tab-calendar" class="hidden space-y-4">
+                <div class="bg-white dark:bg-slate-700 p-4 rounded-2xl shadow-sm border dark:border-slate-600">
+                    <div class="flex justify-between items-center mb-4">
+                        <button onclick="changeMonth(-1)" class="p-2 bg-gray-100 dark:bg-slate-600 rounded-xl hover:bg-gray-200 font-bold dark:text-white">◀</button>
+                        <h3 id="cal-month-year" class="font-bold text-lg dark:text-white"></h3>
+                        <button onclick="changeMonth(1)" class="p-2 bg-gray-100 dark:bg-slate-600 rounded-xl hover:bg-gray-200 font-bold dark:text-white">▶</button>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1 text-center text-xs font-bold text-gray-500 dark:text-gray-300 mb-2">
+                        <div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div>
+                    </div>
+                    <div id="cal-grid" class="grid grid-cols-7 gap-1 text-sm dark:text-white"></div>
+                    <p class="text-xs text-gray-400 mt-4 text-center">※日付をタップして予定を保存できます</p>
+                </div>
+            </div>
+
             <!-- チャット画面 (独立して表示) -->
             <div id="tab-chat" class="hidden flex flex-col h-full absolute inset-0 bg-white dark:bg-slate-800 z-20">
-                <header class="bg-navy-700 text-white p-4 flex items-center shadow-md">
-                    <button onclick="closeChat()" class="mr-4 p-2 bg-navy-800 rounded-full hover:bg-navy-600 transition">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                <header class="bg-navy-700 text-white p-4 flex items-center justify-between shadow-md z-10 relative">
+                    <div class="flex items-center overflow-hidden">
+                        <button onclick="closeChat()" class="mr-3 p-2 bg-navy-800 rounded-full hover:bg-navy-600 transition flex-shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                        </button>
+                        <h3 id="chat-with-name" class="font-bold text-lg truncate"></h3>
+                    </div>
+                    <!-- 検索トグルボタン -->
+                    <button onclick="toggleSearchBar()" class="p-2 bg-navy-800 rounded-full hover:bg-navy-600 transition flex-shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                     </button>
-                    <h3 id="chat-with-name" class="font-bold text-lg truncate"></h3>
                 </header>
+
+                <!-- メッセージ検索バー (非表示) -->
+                <div id="chat-search-bar" class="hidden bg-gray-100 dark:bg-slate-700 px-4 py-2 border-b dark:border-slate-600 transition-all">
+                    <input type="text" id="msg-search-input" placeholder="メッセージを検索..." class="w-full p-2 text-sm rounded-xl border border-gray-300 dark:border-slate-500 dark:bg-slate-800 dark:text-white focus:outline-none focus:border-navy-500">
+                </div>
+
                 <div id="pinned-msg-bar" class="hidden bg-yellow-50 dark:bg-slate-700 border-b border-yellow-200 dark:border-slate-600 px-4 py-2 flex items-center justify-between cursor-pointer hover:bg-yellow-100 dark:hover:bg-slate-600 transition">
                     <div class="flex items-center gap-2 overflow-hidden w-full">
                         <span class="text-yellow-600 dark:text-yellow-400 text-sm">📌</span>
@@ -159,7 +191,9 @@
                         </div>
                     </div>
                 </div>
-                <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50 dark:bg-slate-900"></div>
+                
+                <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50 dark:bg-slate-900 relative"></div>
+                
                 <!-- リプライ選択中のプレビュー枠 -->
                 <div id="reply-preview-bar" class="hidden bg-blue-50 dark:bg-slate-700 px-4 py-2 border-t dark:border-slate-600 flex items-center justify-between text-xs">
                     <div class="truncate pr-2 border-l-4 border-navy-500 pl-2">
@@ -168,7 +202,26 @@
                     </div>
                     <button type="button" onclick="cancelReply()" class="text-gray-400 hover:text-gray-600 dark:hover:text-white font-bold text-base px-2">✕</button>
                 </div>
-                <div class="p-3 bg-white dark:bg-slate-800 border-t dark:border-slate-700 flex items-end gap-2">
+
+                <!-- アンケート作成モーダル (非表示) -->
+                <div id="poll-modal" class="hidden absolute bottom-20 left-0 right-0 mx-auto max-w-sm bg-white dark:bg-slate-800 p-4 border dark:border-slate-600 shadow-2xl rounded-t-2xl z-30">
+                    <div class="flex justify-between items-center mb-3">
+                        <h4 class="font-bold text-sm dark:text-white">📊 アンケートを作成</h4>
+                        <button onclick="togglePollModal()" class="text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white text-lg">✕</button>
+                    </div>
+                    <input type="text" id="poll-question" placeholder="質問を入力..." class="w-full p-3 mb-2 text-sm rounded-xl border border-gray-300 dark:border-slate-600 dark:bg-slate-700 focus:outline-none focus:border-navy-500 dark:text-white">
+                    <div id="poll-options-container" class="space-y-2 mb-2">
+                        <input type="text" placeholder="選択肢1" class="poll-opt-input w-full p-2 text-sm rounded-xl border border-gray-300 dark:border-slate-600 dark:bg-slate-700 focus:outline-none focus:border-navy-500 dark:text-white">
+                        <input type="text" placeholder="選択肢2" class="poll-opt-input w-full p-2 text-sm rounded-xl border border-gray-300 dark:border-slate-600 dark:bg-slate-700 focus:outline-none focus:border-navy-500 dark:text-white">
+                    </div>
+                    <button onclick="addPollOption()" class="text-xs text-navy-600 dark:text-blue-400 font-bold mb-3">+ 選択肢を追加</button>
+                    <button onclick="sendPoll()" class="w-full bg-teal-500 text-white py-3 rounded-xl font-bold shadow hover:bg-teal-600 transition">アンケートを送信</button>
+                </div>
+
+                <div class="p-3 bg-white dark:bg-slate-800 border-t dark:border-slate-700 flex items-end gap-2 relative">
+                    <button id="open-poll-btn" onclick="togglePollModal()" class="hidden p-3 bg-teal-50 dark:bg-slate-700 text-teal-600 dark:text-teal-400 rounded-full hover:bg-teal-100 transition flex-shrink-0">
+                        📊
+                    </button>
                     <textarea id="chat-input" rows="1" placeholder="メッセージ..." class="flex-1 p-3 rounded-2xl border border-gray-300 dark:border-slate-600 dark:bg-slate-700 focus:outline-none focus:border-navy-500 resize-none max-h-32 overflow-y-auto"></textarea>
                     <button id="send-msg-btn" class="bg-navy-600 text-white p-3 rounded-full shadow hover:bg-navy-700 transition flex-shrink-0">
                         <svg class="w-6 h-6 ml-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
@@ -214,6 +267,20 @@
                         </button>
                     </div>
 
+                    <!-- 自分の吹き出しカラー変更 -->
+                    <div>
+                        <p class="font-bold dark:text-white mb-1">💬 自分の吹き出しカラー</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">送信するメッセージの色を選べます</p>
+                        <div id="bubble-color-selector" class="flex gap-3 text-xs font-bold flex-wrap">
+                            <button type="button" data-color="bg-navy-500" class="bubble-opt w-8 h-8 rounded-full bg-navy-500 border-2 border-transparent transition shadow-sm"></button>
+                            <button type="button" data-color="bg-red-500" class="bubble-opt w-8 h-8 rounded-full bg-red-500 border-2 border-transparent transition shadow-sm"></button>
+                            <button type="button" data-color="bg-green-500" class="bubble-opt w-8 h-8 rounded-full bg-green-500 border-2 border-transparent transition shadow-sm"></button>
+                            <button type="button" data-color="bg-purple-500" class="bubble-opt w-8 h-8 rounded-full bg-purple-500 border-2 border-transparent transition shadow-sm"></button>
+                            <button type="button" data-color="bg-pink-500" class="bubble-opt w-8 h-8 rounded-full bg-pink-500 border-2 border-transparent transition shadow-sm"></button>
+                            <button type="button" data-color="bg-amber-500" class="bubble-opt w-8 h-8 rounded-full bg-amber-500 border-2 border-transparent transition shadow-sm"></button>
+                        </div>
+                    </div>
+                    
                     <hr class="dark:border-slate-600">
 
                     <!-- トークルームの背景変更 -->
@@ -829,6 +896,12 @@
         if (unsubChat) unsubChat();
         
         const isGlobal = currentChatId === OPEN_CHAT_ID;
+        const pollBtn = document.getElementById('open-poll-btn');
+        if (pollBtn) {
+            // オープンチャットの時のみアンケートボタンを表示
+            if (isGlobal) pollBtn.classList.remove('hidden');
+            else pollBtn.classList.add('hidden');
+        }
 
         unsubChat = onSnapshot(query(collection(db, `chatApp_chats/${currentChatId}/messages`), orderBy("timestamp", "asc")), async (snapshot) => {
             const box = document.getElementById('chat-messages');
@@ -836,17 +909,14 @@
             const isChatOpen = !document.getElementById('tab-chat').classList.contains('hidden');
             const now = Date.now();
             let pinnedMsgData = null; 
-            const globalNames = {}; // キャッシュ用
+            const globalNames = {};
 
             for (const docSnap of snapshot.docs) {
                 const msg = docSnap.data();
                 const msgId = docSnap.id;
 
-                if (msg.isPinned) {
-                    pinnedMsgData = { id: msgId, text: msg.text, sender: msg.sender };
-                }
+                if (msg.isPinned) pinnedMsgData = { id: msgId, text: msg.text, sender: msg.sender };
 
-                // 【1週間自動削除（ピン留めは除外）】
                 if (!msg.isPinned && msg.timestamp && (now - msg.timestamp.toDate().getTime() > ONE_WEEK_MS)) {
                     deleteDoc(doc(db, `chatApp_chats/${currentChatId}/messages`, msgId)).catch(() => {});
                     continue;
@@ -872,16 +942,15 @@
                     senderDisplayName = currentUserData.name;
                 }
 
-                // オープンチャットでは既読処理をスキップ
                 if (!isGlobal && !isMine && !msg.isRead && isChatOpen) {
                     updateDoc(doc(db, `chatApp_chats/${currentChatId}/messages`, msgId), { isRead: true }).catch(() => {});
                 }
 
                 const wrapper = document.createElement('div');
-                wrapper.className = `flex flex-col relative ${isMine ? 'items-end' : 'items-start'} my-1`;
+                // 検索用に "search-target" クラスを追加
+                wrapper.className = `flex flex-col relative ${isMine ? 'items-end' : 'items-start'} my-1 search-target`;
                 wrapper.id = `msg-${msgId}`;
 
-                // オープンチャット時の他人の名前・アイコン表示
                 if (isGlobal && !isMine) {
                     const nameLabel = document.createElement('div');
                     nameLabel.className = "flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 mb-0.5 ml-1";
@@ -889,7 +958,6 @@
                     wrapper.appendChild(nameLabel);
                 }
 
-                // アクションバー（初期状態は hidden）
                 const actionBar = document.createElement('div');
                 actionBar.className = `hidden items-center gap-1 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-full px-2 py-1 shadow-lg mb-1 z-10`;
 
@@ -901,11 +969,13 @@
                     actionBar.appendChild(eBtn);
                 });
 
-                const replyBtn = document.createElement('button');
-                replyBtn.className = "text-xs text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-slate-700 px-1.5 py-0.5 rounded-full font-bold ml-1";
-                replyBtn.innerText = "返信";
-                replyBtn.onclick = (e) => { e.stopPropagation(); setReply(msgId, senderDisplayName, msg.text); closeActionBar(); };
-                actionBar.appendChild(replyBtn);
+                if (msg.type !== 'poll') {
+                    const replyBtn = document.createElement('button');
+                    replyBtn.className = "text-xs text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-slate-700 px-1.5 py-0.5 rounded-full font-bold ml-1";
+                    replyBtn.innerText = "返信";
+                    replyBtn.onclick = (e) => { e.stopPropagation(); setReply(msgId, senderDisplayName, msg.text); closeActionBar(); };
+                    actionBar.appendChild(replyBtn);
+                }
 
                 const pinBtn = document.createElement('button');
                 pinBtn.className = "text-xs text-yellow-600 dark:text-yellow-400 hover:bg-yellow-50 dark:hover:bg-slate-700 px-1.5 py-0.5 rounded-full font-bold";
@@ -914,7 +984,7 @@
                 actionBar.appendChild(pinBtn);
 
                 if (isMine || (auth.currentUser.email === ADMIN_EMAIL && isGlobal)) {
-                    if (isMine) {
+                    if (isMine && msg.type !== 'poll') {
                         const editBtn = document.createElement('button');
                         editBtn.className = "text-xs text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-700 px-1.5 py-0.5 rounded-full font-bold";
                         editBtn.innerText = "編集";
@@ -930,64 +1000,103 @@
                     const rBtn = document.createElement('button');
                     rBtn.className = "text-[10px] bg-red-500 text-white px-2 py-0.5 rounded-full ml-1 hover:bg-red-600";
                     rBtn.innerText = "通報";
-                    rBtn.onclick = (e) => { e.stopPropagation(); reportMessage(msgId, msg.text, msg.sender); closeActionBar(); };
+                    rBtn.onclick = (e) => { e.stopPropagation(); reportMessage(msgId, msg.text || "アンケート", msg.sender); closeActionBar(); };
                     actionBar.appendChild(rBtn);
                 }
                 wrapper.appendChild(actionBar);
 
                 const bubble = document.createElement('div');
-                bubble.className = `max-w-[75%] md:max-w-md rounded-2xl p-3 text-sm shadow-sm break-words whitespace-pre-wrap cursor-pointer select-none ${isMine ? 'bg-navy-500 text-white rounded-br-none' : 'bg-white dark:bg-slate-700 dark:text-white border dark:border-slate-600 rounded-bl-none'}`;
-                
-                // クリックでアクションバー開閉
-                bubble.onclick = (e) => {
-                    e.stopPropagation();
-                    if (activeActionBar && activeActionBar !== actionBar) closeActionBar();
-                    if (actionBar.classList.contains('hidden')) {
-                        actionBar.classList.remove('hidden');
-                        actionBar.classList.add('flex');
-                        activeActionBar = actionBar;
-                    } else {
-                        closeActionBar();
+                const myColor = msg.bubbleColor || 'bg-navy-500'; // カスタムカラー
+
+                // 👇 アンケートのUI構築
+                if (msg.type === 'poll') {
+                    bubble.className = `w-full max-w-[90%] md:max-w-md rounded-2xl p-4 text-sm shadow-sm select-none ${isMine ? 'bg-gray-100 dark:bg-slate-600 text-gray-800 dark:text-gray-100 rounded-br-none' : 'bg-white border dark:bg-slate-700 dark:border-slate-600 dark:text-white rounded-bl-none'}`;
+                    bubble.onclick = (e) => {
+                        e.stopPropagation();
+                        if (activeActionBar && activeActionBar !== actionBar) closeActionBar();
+                        actionBar.classList.contains('hidden') ? (actionBar.classList.remove('hidden'), actionBar.classList.add('flex'), activeActionBar = actionBar) : closeActionBar();
+                    };
+                    
+                    const qTitle = document.createElement('div');
+                    qTitle.className = "font-bold text-base mb-3 border-b dark:border-slate-500 pb-2";
+                    qTitle.textContent = "📊 " + msg.question;
+                    bubble.appendChild(qTitle);
+
+                    const optsDiv = document.createElement('div');
+                    optsDiv.className = "space-y-2";
+                    const totalVotes = Object.values(msg.votes || {}).flat().length;
+
+                    msg.options.forEach((opt, idx) => {
+                        const votes = msg.votes && msg.votes[idx] ? msg.votes[idx] : [];
+                        const hasVoted = votes.includes(auth.currentUser.email);
+                        const pct = totalVotes === 0 ? 0 : Math.round((votes.length / totalVotes) * 100);
+
+                        const optBtn = document.createElement('button');
+                        optBtn.className = `w-full relative overflow-hidden text-left p-3 rounded-xl border transition flex justify-between items-center ${hasVoted ? 'border-navy-500 dark:border-blue-400 bg-blue-50 dark:bg-slate-700 text-navy-800 dark:text-blue-200 shadow-inner' : 'border-gray-300 dark:border-slate-500 bg-white dark:bg-slate-700 hover:bg-gray-50 dark:hover:bg-slate-600 text-gray-800 dark:text-white'}`;
+                        optBtn.onclick = (e) => { e.stopPropagation(); window.votePoll(msgId, idx, msg.votes || {}); };
+                        
+                        const bgBar = document.createElement('div');
+                        bgBar.className = "absolute left-0 top-0 bottom-0 bg-blue-200/40 dark:bg-blue-500/30 transition-all duration-500";
+                        bgBar.style.width = `${pct}%`;
+                        
+                        const textSpan = document.createElement('span');
+                        textSpan.className = "relative z-10 font-bold";
+                        textSpan.textContent = opt;
+
+                        const countSpan = document.createElement('span');
+                        countSpan.className = "relative z-10 text-xs font-bold opacity-80";
+                        countSpan.textContent = `${votes.length}票 (${pct}%)`;
+
+                        optBtn.appendChild(bgBar);
+                        optBtn.appendChild(textSpan);
+                        optBtn.appendChild(countSpan);
+                        optsDiv.appendChild(optBtn);
+                    });
+                    bubble.appendChild(optsDiv);
+
+                } else {
+                    // 👇 通常メッセージのUI構築
+                    bubble.className = `max-w-[75%] md:max-w-md rounded-2xl p-3 text-sm shadow-sm break-words whitespace-pre-wrap cursor-pointer select-none ${isMine ? `${myColor} text-white rounded-br-none` : 'bg-white dark:bg-slate-700 dark:text-white border dark:border-slate-600 rounded-bl-none'}`;
+                    bubble.onclick = (e) => {
+                        e.stopPropagation();
+                        if (activeActionBar && activeActionBar !== actionBar) closeActionBar();
+                        actionBar.classList.contains('hidden') ? (actionBar.classList.remove('hidden'), actionBar.classList.add('flex'), activeActionBar = actionBar) : closeActionBar();
+                    };
+
+                    if (msg.replyTo) {
+                        const quote = document.createElement('div');
+                        quote.className = `text-xs p-2 mb-1.5 rounded-xl border-l-4 ${isMine ? 'bg-black/20 border-white/50 text-white' : 'bg-gray-100 dark:bg-slate-600 border-navy-500 text-gray-600 dark:text-gray-200'}`;
+                        const qName = document.createElement('div');
+                        qName.className = "font-bold text-[10px] mb-0.5";
+                        qName.textContent = `↩ ${msg.replyTo.senderName}`;
+                        const qText = document.createElement('div');
+                        qText.className = "truncate opacity-90";
+                        qText.textContent = msg.replyTo.text;
+                        quote.appendChild(qName);
+                        quote.appendChild(qText);
+                        bubble.appendChild(quote);
                     }
-                };
 
-                if (msg.replyTo) {
-                    const quote = document.createElement('div');
-                    quote.className = `text-xs p-2 mb-1.5 rounded-xl border-l-4 ${isMine ? 'bg-navy-600/80 border-blue-200 text-blue-100' : 'bg-gray-100 dark:bg-slate-600 border-navy-500 text-gray-600 dark:text-gray-200'}`;
-                    const qName = document.createElement('div');
-                    qName.className = "font-bold text-[10px] mb-0.5";
-                    qName.textContent = `↩ ${msg.replyTo.senderName}`;
-                    const qText = document.createElement('div');
-                    qText.className = "truncate opacity-90";
-                    qText.textContent = msg.replyTo.text;
-                    quote.appendChild(qName);
-                    quote.appendChild(qText);
-                    bubble.appendChild(quote);
-                }
+                    const textBody = document.createElement('div');
+                    const urlRegex = /(https?:\/\/[^\s]+)/g;
+                    const safeText = msg.text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                    const linkColor = isMine ? 'text-white underline hover:opacity-80' : 'text-blue-500 hover:text-blue-600 dark:text-blue-400 underline';
+                    textBody.innerHTML = safeText.replace(urlRegex, `<a href="$1" target="_blank" class="${linkColor} break-all" onclick="event.stopPropagation()">$1</a>`);
+                    bubble.appendChild(textBody);
 
-                const textBody = document.createElement('div');
-                const urlRegex = /(https?:\/\/[^\s]+)/g;
-                const safeText = msg.text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
-                const linkColor = isMine ? 'text-blue-200 hover:text-blue-100' : 'text-blue-500 hover:text-blue-600 dark:text-blue-400';
-                textBody.innerHTML = safeText.replace(urlRegex, `<a href="$1" target="_blank" class="${linkColor} underline break-all" onclick="event.stopPropagation()">$1</a>`);
-                bubble.appendChild(textBody);
-
-                // URLプレビュー処理
-                const urls = msg.text.match(urlRegex);
-                if (urls && urls.length > 0) {
-                    const previewContainer = document.createElement('div');
-                    previewContainer.className = "mt-2 space-y-2";
-                    urls.forEach(url => {
-                        const card = document.createElement('a');
-                        card.href = url;
-                        card.target = "_blank";
-                        card.onclick = (e) => e.stopPropagation();
-                        card.className = `block border rounded-xl overflow-hidden flex shadow-sm hover:shadow transition no-underline text-left text-xs ${isMine ? 'bg-navy-600 border-navy-400 text-white' : 'bg-gray-50 dark:bg-slate-800 border-gray-200 dark:border-slate-600 text-gray-800 dark:text-gray-200'}`;
-                        card.innerHTML = `<div class="p-3 flex-1 overflow-hidden"><div class="font-bold truncate text-sm mb-1">${url}</div><div class="text-xs opacity-80 truncate">プレビューを読み込んでいます...</div></div>`;
-                        previewContainer.appendChild(card);
-                        fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`)
-                            .then(res => res.json())
-                            .then(data => {
+                    const urls = msg.text.match(urlRegex);
+                    if (urls && urls.length > 0) {
+                        const previewContainer = document.createElement('div');
+                        previewContainer.className = "mt-2 space-y-2";
+                        urls.forEach(url => {
+                            const card = document.createElement('a');
+                            card.href = url;
+                            card.target = "_blank";
+                            card.onclick = (e) => e.stopPropagation();
+                            card.className = `block border rounded-xl overflow-hidden flex shadow-sm hover:shadow transition no-underline text-left text-xs ${isMine ? 'bg-black/10 border-white/30 text-white' : 'bg-gray-50 dark:bg-slate-800 border-gray-200 dark:border-slate-600 text-gray-800 dark:text-gray-200'}`;
+                            card.innerHTML = `<div class="p-3 flex-1 overflow-hidden"><div class="font-bold truncate text-sm mb-1">${url}</div><div class="text-xs opacity-80 truncate">プレビュー読込中...</div></div>`;
+                            previewContainer.appendChild(card);
+                            fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`).then(res => res.json()).then(data => {
                                 if(data.status === 'success') {
                                     const img = data.data.image?.url || '';
                                     const title = data.data.title || url;
@@ -1001,10 +1110,10 @@
                                     `;
                                 }
                             }).catch(() => {});
-                    });
-                    bubble.appendChild(previewContainer);
+                        });
+                        bubble.appendChild(previewContainer);
+                    }
                 }
-
                 wrapper.appendChild(bubble);
 
                 const reactions = msg.reactions || {};
@@ -1026,8 +1135,6 @@
 
                 const meta = document.createElement('div');
                 meta.className = "text-[10px] text-gray-400 mt-0.5 flex items-center gap-1.5 px-1";
-                
-                // 既読の表示（オープンチャット時は非表示）
                 if (isMine && msg.isRead && !isGlobal) {
                     const readSpan = document.createElement('span');
                     readSpan.className = "text-navy-600 dark:text-blue-400 font-bold";
@@ -1052,7 +1159,6 @@
             box.scrollTop = box.scrollHeight;
         });
     }
-
     // チャット画面の背景をクリックしたらアクションバーを閉じる
     document.getElementById('chat-messages').addEventListener('click', closeActionBar);
 
@@ -1524,6 +1630,251 @@
             new Notification(title, { body });
         }
     }
+
+    // ============================================
+    // 追加機能: カレンダー、検索、アンケート、カラー設定
+    // ============================================
+
+    // UIタブリストにカレンダーを追加（初期化エラー対策）
+    if (!UI.tabs.includes('calendar')) UI.tabs.push('calendar');
+
+    // --- 1. メッセージ検索機能 ---
+    window.toggleSearchBar = () => {
+        const bar = document.getElementById('chat-search-bar');
+        bar.classList.toggle('hidden');
+        if (!bar.classList.contains('hidden')) {
+            document.getElementById('msg-search-input').focus();
+        } else {
+            document.getElementById('msg-search-input').value = "";
+            document.getElementById('msg-search-input').dispatchEvent(new Event('input')); // リセット
+        }
+    };
+
+    document.getElementById('msg-search-input').addEventListener('input', (e) => {
+        const keyword = e.target.value.toLowerCase();
+        const msgs = document.querySelectorAll('.search-target');
+        msgs.forEach(m => {
+            const textContent = m.innerText.toLowerCase();
+            if (textContent.includes(keyword)) {
+                m.style.display = 'flex';
+            } else {
+                m.style.display = 'none';
+            }
+        });
+    });
+
+    // --- 2. アンケート（投票）機能 ---
+    window.togglePollModal = () => document.getElementById('poll-modal').classList.toggle('hidden');
+
+    window.addPollOption = () => {
+        const container = document.getElementById('poll-options-container');
+        const input = document.createElement('input');
+        input.type = "text";
+        input.placeholder = `選択肢${container.children.length + 1}`;
+        input.className = "poll-opt-input w-full p-2 text-sm rounded-xl border border-gray-300 dark:border-slate-600 dark:bg-slate-700 focus:outline-none focus:border-navy-500 mt-2 dark:text-white";
+        container.appendChild(input);
+    };
+
+    window.sendPoll = async () => {
+        const question = document.getElementById('poll-question').value.trim();
+        const inputs = document.querySelectorAll('.poll-opt-input');
+        const options = Array.from(inputs).map(i => i.value.trim()).filter(v => v !== "");
+        
+        if (!question || options.length < 2) return alert("質問と、最低2つの選択肢を入力してください。");
+        
+        await addDoc(collection(db, `chatApp_chats/${currentChatId}/messages`), {
+            type: 'poll',
+            sender: auth.currentUser.email,
+            question: question,
+            options: options,
+            votes: {},
+            timestamp: serverTimestamp(),
+            isRead: false
+        });
+        
+        document.getElementById('poll-question').value = "";
+        inputs.forEach(i => i.value = "");
+        togglePollModal();
+        
+        const container = document.getElementById('poll-options-container');
+        while (container.children.length > 2) container.removeChild(container.lastChild);
+    };
+
+    window.votePoll = async (msgId, optIndex, currentVotes) => {
+        if (!currentChatId) return;
+        const msgRef = doc(db, `chatApp_chats/${currentChatId}/messages`, msgId);
+        
+        const newVotes = { ...currentVotes };
+        let hasVotedThis = false;
+        
+        Object.keys(newVotes).forEach(key => {
+            newVotes[key] = newVotes[key].filter(email => email !== auth.currentUser.email);
+            if (key == optIndex && currentVotes[key] && currentVotes[key].includes(auth.currentUser.email)) {
+                hasVotedThis = true; // 同じ項目をタップしたら投票取り消し
+            }
+        });
+        
+        if (!hasVotedThis) {
+            if (!newVotes[optIndex]) newVotes[optIndex] = [];
+            newVotes[optIndex].push(auth.currentUser.email);
+        }
+        await updateDoc(msgRef, { votes: newVotes });
+    };
+
+    // --- 3. 吹き出しカラー機能 ---
+    function applyBubbleColorUI(color) {
+        document.querySelectorAll('.bubble-opt').forEach(btn => {
+            if (btn.dataset.color === color) {
+                btn.classList.add('border-gray-800', 'dark:border-white', 'scale-110');
+            } else {
+                btn.classList.remove('border-gray-800', 'dark:border-white', 'scale-110');
+            }
+        });
+    }
+
+    document.querySelectorAll('.bubble-opt').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const color = btn.dataset.color;
+            if (auth.currentUser) {
+                await updateDoc(doc(db, "chatApp_users", auth.currentUser.email), { bubbleColor: color });
+                if(currentUserData) currentUserData.bubbleColor = color;
+                applyBubbleColorUI(color);
+            }
+        });
+    });
+
+    // 初期読み込み時のカラー反映
+    setTimeout(() => {
+        if(currentUserData && currentUserData.bubbleColor) applyBubbleColorUI(currentUserData.bubbleColor);
+        else applyBubbleColorUI('bg-navy-500');
+    }, 2000);
+
+    // 送信処理の上書き（色情報の付与用）
+    const oldSendBtn = document.getElementById('send-msg-btn');
+    const newSendBtn = oldSendBtn.cloneNode(true);
+    oldSendBtn.parentNode.replaceChild(newSendBtn, oldSendBtn);
+
+    newSendBtn.addEventListener('click', async () => {
+        const input = document.getElementById('chat-input');
+        if (!input.value.trim() || !currentChatId) return;
+        
+        const myBubbleColor = (currentUserData && currentUserData.bubbleColor) ? currentUserData.bubbleColor : 'bg-navy-500';
+        
+        const msgData = {
+            sender: auth.currentUser.email,
+            text: input.value.trim(),
+            timestamp: serverTimestamp(),
+            isRead: false,
+            isEdited: false,
+            isPinned: false,
+            reactions: {},
+            bubbleColor: myBubbleColor
+        };
+        if (replyingTo) msgData.replyTo = replyingTo;
+        
+        await addDoc(collection(db, `chatApp_chats/${currentChatId}/messages`), msgData);
+        input.value = "";
+        cancelReply();
+        setTimeout(() => { input.style.height = 'auto'; }, 50);
+    });
+
+    document.getElementById('chat-input').addEventListener('keydown', (e) => {
+        if (e.isComposing) return;
+        if (e.key === 'Enter') {
+            const isEnterToSend = localStorage.getItem('enter_to_send') !== 'false';
+            if (isEnterToSend && !e.shiftKey) {
+                e.preventDefault();
+                newSendBtn.click();
+            }
+        }
+    });
+
+    // --- 4. カレンダー機能 ---
+    let calDate = new Date();
+    window.changeMonth = (dir) => {
+        calDate.setMonth(calDate.getMonth() + dir);
+        renderCalendar();
+    };
+
+    async function renderCalendar() {
+        if (!auth.currentUser) return;
+        const y = calDate.getFullYear();
+        const m = calDate.getMonth();
+        document.getElementById('cal-month-year').textContent = `${y}年 ${m+1}月`;
+        
+        const firstDay = new Date(y, m, 1).getDay();
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        const grid = document.getElementById('cal-grid');
+        grid.innerHTML = '';
+        
+        for(let i = 0; i < firstDay; i++) {
+            grid.innerHTML += `<div class="p-2"></div>`;
+        }
+        
+        // Firestoreから予定を取得
+        const eventsRef = collection(db, "chatApp_calendar");
+        const qData = query(eventsRef, where("email", "==", auth.currentUser.email), where("yearMonth", "==", `${y}-${m+1}`));
+        let eventsMap = {};
+        try {
+            const snap = await getDocs(qData);
+            snap.forEach(d => { eventsMap[d.data().date] = d.data().text; });
+        } catch(e) {} // 初期設定でコレクションがないエラーをスキップ
+
+        for(let d = 1; d <= daysInMonth; d++) {
+            const dateStr = `${y}-${m+1}-${d}`;
+            const hasEvent = eventsMap[dateStr];
+            
+            const cell = document.createElement('div');
+            cell.className = "flex flex-col p-1 border rounded-xl h-16 cursor-pointer hover:bg-gray-50 dark:border-slate-600 dark:hover:bg-slate-700 transition relative overflow-hidden bg-white dark:bg-slate-800 shadow-sm";
+            cell.onclick = () => window.showCalEvent(y, m, d, hasEvent || "");
+            
+            const dayNum = document.createElement('span');
+            dayNum.className = "text-xs font-bold text-gray-700 dark:text-gray-300";
+            if(y === new Date().getFullYear() && m === new Date().getMonth() && d === new Date().getDate()){
+                dayNum.className = "text-xs font-bold text-white bg-navy-500 rounded-full w-5 h-5 flex items-center justify-center";
+            }
+            dayNum.textContent = d;
+            
+            cell.appendChild(dayNum);
+            
+            if(hasEvent) {
+                const badge = document.createElement('div');
+                badge.className = "text-[9px] bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 mt-1 px-1 rounded font-bold break-all line-clamp-2 leading-tight";
+                badge.textContent = hasEvent;
+                cell.appendChild(badge);
+            }
+            grid.appendChild(cell);
+        }
+    }
+
+    window.showCalEvent = async (y, m, d, currentText) => {
+        const newText = prompt(`${y}年${m+1}月${d}日の予定を入力 (空で削除):`, currentText);
+        if (newText !== null) {
+            const dateStr = `${y}-${m+1}-${d}`;
+            const ymStr = `${y}-${m+1}`;
+            const refId = `${auth.currentUser.email}_${dateStr}`;
+            
+            if (newText.trim() === "") {
+                await deleteDoc(doc(db, "chatApp_calendar", refId));
+            } else {
+                await setDoc(doc(db, "chatApp_calendar", refId), {
+                    email: auth.currentUser.email,
+                    yearMonth: ymStr,
+                    date: dateStr,
+                    text: newText.trim(),
+                    timestamp: serverTimestamp()
+                });
+            }
+            renderCalendar();
+        }
+    };
+
+    // タブ切り替え時にカレンダーを描画する処理を挟む
+    const oldSwitchTab = window.switchTab;
+    window.switchTab = (tabId) => {
+        oldSwitchTab(tabId);
+        if(tabId === 'calendar') renderCalendar();
+    };
 </script>
 </body>
 </html>
