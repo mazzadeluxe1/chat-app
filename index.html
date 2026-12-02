@@ -125,6 +125,19 @@
                 <!-- フレンドリスト -->
                 <div>
                     <h3 class="text-xs font-bold text-gray-500 dark:text-gray-400 mb-2 uppercase tracking-wider">フレンド</h3>
+                    <div onclick="openGlobalChat()" class="flex justify-between items-center bg-white dark:bg-slate-700 p-3 rounded-xl shadow-sm border border-blue-200 dark:border-slate-500 mb-2 cursor-pointer hover:bg-blue-50 dark:hover:bg-slate-600 transition">
+                        <div class="flex items-center gap-3 overflow-hidden">
+                            <div class="relative min-w-10 min-h-10 w-10 h-10 bg-blue-100 dark:bg-slate-600 rounded-full flex items-center justify-center text-2xl border border-blue-300 dark:border-slate-500 shadow-sm">
+                                🌐
+                            </div>
+                            <div class="flex flex-col truncate">
+                                <span class="font-bold text-blue-700 dark:text-blue-300 text-sm truncate">
+                                    オープンチャット（みんな）
+                                </span>
+                                <span class="text-xs text-gray-500 dark:text-gray-400 truncate">全員参加ルーム</span>
+                            </div>
+                        </div>
+                    </div>
                     <div id="friends-list" class="space-y-2"></div>
                 </div>
             </div>
@@ -137,6 +150,15 @@
                     </button>
                     <h3 id="chat-with-name" class="font-bold text-lg truncate"></h3>
                 </header>
+                <div id="pinned-msg-bar" class="hidden bg-yellow-50 dark:bg-slate-700 border-b border-yellow-200 dark:border-slate-600 px-4 py-2 flex items-center justify-between cursor-pointer hover:bg-yellow-100 dark:hover:bg-slate-600 transition">
+                    <div class="flex items-center gap-2 overflow-hidden w-full">
+                        <span class="text-yellow-600 dark:text-yellow-400 text-sm">📌</span>
+                        <div class="flex-1 truncate text-xs text-gray-700 dark:text-gray-300">
+                            <span id="pinned-msg-sender" class="font-bold mr-1"></span>
+                            <span id="pinned-msg-text" class="truncate opacity-90"></span>
+                        </div>
+                    </div>
+                </div>
                 <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50 dark:bg-slate-900"></div>
                 <!-- リプライ選択中のプレビュー枠 -->
                 <div id="reply-preview-bar" class="hidden bg-blue-50 dark:bg-slate-700 px-4 py-2 border-t dark:border-slate-600 flex items-center justify-between text-xs">
@@ -251,6 +273,26 @@
 
                     <hr class="dark:border-slate-600">
 
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="font-bold dark:text-white">🔔 通知音を鳴らす</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">バックグラウンド時の新着音</p>
+                            </div>
+                            <button id="sound-toggle" class="w-12 h-6 rounded-full bg-navy-500 relative transition-colors duration-300">
+                                <div id="sound-knob" class="w-5 h-5 bg-white rounded-full absolute top-0.5 left-1 shadow transition-transform duration-300 transform translate-x-5"></div>
+                            </button>
+                        </div>
+                        <div>
+                            <button id="request-notify-btn" class="w-full py-2 bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-600 text-gray-800 dark:text-gray-200 text-sm font-bold rounded-xl border border-gray-300 dark:border-slate-600 transition">
+                                💻 デスクトップ通知を許可する
+                            </button>
+                            <p id="notify-denied-msg" class="hidden text-xs text-red-500 font-bold mt-2">
+                                ※学校の端末制限によりポップアップ通知がブロックされています。通知音をご利用ください。
+                            </p>
+                        </div>
+                    </div>
+                    
                     <!-- パスコード設定 -->
                     <div>
                         <p class="font-bold dark:text-white mb-2">🔒 パスコードロック (この端末のみ)</p>
@@ -479,6 +521,11 @@
     });
 
     UI.signupBtn.addEventListener('click', async () => {
+        const secret = prompt("新規登録のための合言葉を入力してください");
+        if (secret !== "オスカー[E]") {
+            alert("合言葉が違います。");
+            return;
+        }
         try {
             await createUserWithEmailAndPassword(auth, document.getElementById('email').value, document.getElementById('password').value);
         } catch (err) { alert("登録失敗: " + err.message); }
@@ -675,6 +722,12 @@
                             const cached = nameCache.get(friendEmail);
                             const fName = cached ? cached.name : await getUserName(friendEmail);
                             showNewMessageToast(friendEmail, fName, newestMsg.text);
+                            
+                            // 👇 ここを追加: 裏タブ時の通知処理
+                            if (document.visibilityState !== 'visible') {
+                                playNotificationSound();
+                                showDesktopNotification(`新着: ${fName}`, newestMsg.text);
+                            }
                         }
                     });
                     unreadUnsubs.set(friendEmail, unsubUnread);
@@ -744,89 +797,160 @@
     // --- チャット機能（既読・編集・削除・リアクション・リプライ・1週間自動削除対応） ---
     const REACTION_EMOJIS = ['👍', '❤️', '😀', '😂', '😮', '🙏'];
 
+    // --- チャット・オープンチャット・ピン留め機能 ---
+    const OPEN_CHAT_ID = "global_open_chat_room";
+    let activeActionBar = null; // 現在開いているアクションバーを追跡
+
+    // 🌐 オープンチャットを開く
+    window.openGlobalChat = async () => {
+        const secret = prompt("オープンチャットの合言葉を入力してください");
+        if (secret !== "K中ゼミ") {
+            alert("合言葉が違います。");
+            return;
+        }
+        document.getElementById('tab-chat').classList.remove('hidden');
+        document.getElementById('chat-with-name').innerText = "🌐 オープンチャット（みんな）";
+        currentChatId = OPEN_CHAT_ID;
+        cancelReply();
+        loadChatMessages();
+    };
+
+    // 1対1チャットを開く
     window.openChat = (friendEmail, friendName) => {
         document.getElementById('tab-chat').classList.remove('hidden');
         document.getElementById('chat-with-name').innerText = friendName;
         currentChatId = [auth.currentUser.email, friendEmail].sort().join("_");
         cancelReply();
+        loadChatMessages(friendName);
+    };
 
+    // チャット読み込み（1対1・オープン共通）
+    function loadChatMessages(friendName = null) {
         if (unsubChat) unsubChat();
-        unsubChat = onSnapshot(query(collection(db, `chatApp_chats/${currentChatId}/messages`), orderBy("timestamp", "asc")), (snapshot) => {
+        
+        const isGlobal = currentChatId === OPEN_CHAT_ID;
+
+        unsubChat = onSnapshot(query(collection(db, `chatApp_chats/${currentChatId}/messages`), orderBy("timestamp", "asc")), async (snapshot) => {
             const box = document.getElementById('chat-messages');
             box.innerHTML = "";
             const isChatOpen = !document.getElementById('tab-chat').classList.contains('hidden');
             const now = Date.now();
+            let pinnedMsgData = null; 
+            const globalNames = {}; // キャッシュ用
 
-            snapshot.forEach(docSnap => {
+            for (const docSnap of snapshot.docs) {
                 const msg = docSnap.data();
                 const msgId = docSnap.id;
 
-                // 【1週間経過メッセージの自動削除】
-                if (msg.timestamp && (now - msg.timestamp.toDate().getTime() > ONE_WEEK_MS)) {
+                if (msg.isPinned) {
+                    pinnedMsgData = { id: msgId, text: msg.text, sender: msg.sender };
+                }
+
+                // 【1週間自動削除（ピン留めは除外）】
+                if (!msg.isPinned && msg.timestamp && (now - msg.timestamp.toDate().getTime() > ONE_WEEK_MS)) {
                     deleteDoc(doc(db, `chatApp_chats/${currentChatId}/messages`, msgId)).catch(() => {});
-                    return;
+                    continue;
                 }
 
                 const isMine = msg.sender === auth.currentUser.email;
-                const senderDisplayName = isMine ? (currentUserData ? currentUserData.name : "自分") : friendName;
+                let senderDisplayName = "自分";
+                let senderIcon = "👤";
 
-                // 【既読処理】相手からの未読メッセージを画面表示中に既読へ更新
-                if (!isMine && !msg.isRead && isChatOpen) {
+                if (!isMine) {
+                    if (isGlobal) {
+                        if (!globalNames[msg.sender]) {
+                            const uName = await getUserName(msg.sender);
+                            const uCached = nameCache.get(msg.sender);
+                            globalNames[msg.sender] = { name: uName, icon: (uCached && uCached.icon) ? uCached.icon : "👤" };
+                        }
+                        senderDisplayName = globalNames[msg.sender].name;
+                        senderIcon = globalNames[msg.sender].icon;
+                    } else {
+                        senderDisplayName = friendName;
+                    }
+                } else if (currentUserData) {
+                    senderDisplayName = currentUserData.name;
+                }
+
+                // オープンチャットでは既読処理をスキップ
+                if (!isGlobal && !isMine && !msg.isRead && isChatOpen) {
                     updateDoc(doc(db, `chatApp_chats/${currentChatId}/messages`, msgId), { isRead: true }).catch(() => {});
                 }
 
-                // メッセージ全体のラッパー（ホバー検知用）
                 const wrapper = document.createElement('div');
-                wrapper.className = `group flex flex-col relative ${isMine ? 'items-end' : 'items-start'}`;
+                wrapper.className = `flex flex-col relative ${isMine ? 'items-end' : 'items-start'} my-1`;
+                wrapper.id = `msg-${msgId}`;
 
-                // ホバー時に浮かび上がるアクションバー（リアクション・返信・編集・削除・通報）
+                // オープンチャット時の他人の名前・アイコン表示
+                if (isGlobal && !isMine) {
+                    const nameLabel = document.createElement('div');
+                    nameLabel.className = "flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 mb-0.5 ml-1";
+                    nameLabel.innerHTML = `<span>${senderIcon}</span><span>${senderDisplayName}</span>`;
+                    wrapper.appendChild(nameLabel);
+                }
+
+                // アクションバー（初期状態は hidden）
                 const actionBar = document.createElement('div');
-                actionBar.className = `hidden group-hover:flex items-center gap-1 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-full px-2 py-1 shadow-lg mb-1 z-10`;
+                actionBar.className = `hidden items-center gap-1 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 rounded-full px-2 py-1 shadow-lg mb-1 z-10`;
 
                 REACTION_EMOJIS.forEach(emoji => {
                     const eBtn = document.createElement('button');
                     eBtn.className = "hover:scale-125 transition text-sm px-0.5";
                     eBtn.innerText = emoji;
-                    eBtn.onclick = () => toggleReaction(msgId, emoji, msg.reactions || {});
+                    eBtn.onclick = (e) => { e.stopPropagation(); toggleReaction(msgId, emoji, msg.reactions || {}); };
                     actionBar.appendChild(eBtn);
                 });
 
-                // リプライ（返信）ボタン
                 const replyBtn = document.createElement('button');
                 replyBtn.className = "text-xs text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-slate-700 px-1.5 py-0.5 rounded-full font-bold ml-1";
                 replyBtn.innerText = "返信";
-                replyBtn.onclick = () => setReply(msgId, senderDisplayName, msg.text);
+                replyBtn.onclick = (e) => { e.stopPropagation(); setReply(msgId, senderDisplayName, msg.text); closeActionBar(); };
                 actionBar.appendChild(replyBtn);
 
-                if (isMine) {
-                    // 編集ボタン
-                    const editBtn = document.createElement('button');
-                    editBtn.className = "text-xs text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-700 px-1.5 py-0.5 rounded-full font-bold";
-                    editBtn.innerText = "編集";
-                    editBtn.onclick = () => editMessage(msgId, msg.text);
-                    actionBar.appendChild(editBtn);
+                const pinBtn = document.createElement('button');
+                pinBtn.className = "text-xs text-yellow-600 dark:text-yellow-400 hover:bg-yellow-50 dark:hover:bg-slate-700 px-1.5 py-0.5 rounded-full font-bold";
+                pinBtn.innerText = msg.isPinned ? "ピン解除" : "ピン留め";
+                pinBtn.onclick = (e) => { e.stopPropagation(); togglePinMessage(msgId, !msg.isPinned); closeActionBar(); };
+                actionBar.appendChild(pinBtn);
 
-                    // 削除（送信取り消し）ボタン
+                if (isMine || (auth.currentUser.email === ADMIN_EMAIL && isGlobal)) {
+                    if (isMine) {
+                        const editBtn = document.createElement('button');
+                        editBtn.className = "text-xs text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-700 px-1.5 py-0.5 rounded-full font-bold";
+                        editBtn.innerText = "編集";
+                        editBtn.onclick = (e) => { e.stopPropagation(); editMessage(msgId, msg.text); closeActionBar(); };
+                        actionBar.appendChild(editBtn);
+                    }
                     const delBtn = document.createElement('button');
                     delBtn.className = "text-xs text-red-500 hover:bg-red-50 dark:hover:bg-slate-700 px-1.5 py-0.5 rounded-full font-bold";
                     delBtn.innerText = "削除";
-                    delBtn.onclick = () => deleteMessage(msgId);
+                    delBtn.onclick = (e) => { e.stopPropagation(); deleteMessage(msgId); closeActionBar(); };
                     actionBar.appendChild(delBtn);
-                } else {
-                    // 通報ボタン
+                } else if (!isMine) {
                     const rBtn = document.createElement('button');
                     rBtn.className = "text-[10px] bg-red-500 text-white px-2 py-0.5 rounded-full ml-1 hover:bg-red-600";
                     rBtn.innerText = "通報";
-                    rBtn.onclick = () => reportMessage(msgId, msg.text, msg.sender);
+                    rBtn.onclick = (e) => { e.stopPropagation(); reportMessage(msgId, msg.text, msg.sender); closeActionBar(); };
                     actionBar.appendChild(rBtn);
                 }
                 wrapper.appendChild(actionBar);
 
-                // メッセージ吹き出し本体
                 const bubble = document.createElement('div');
-                bubble.className = `max-w-[75%] md:max-w-md rounded-2xl p-3 text-sm shadow-sm break-words whitespace-pre-wrap ${isMine ? 'bg-navy-500 text-white rounded-br-none' : 'bg-white dark:bg-slate-700 dark:text-white border dark:border-slate-600 rounded-bl-none'}`;
+                bubble.className = `max-w-[75%] md:max-w-md rounded-2xl p-3 text-sm shadow-sm break-words whitespace-pre-wrap cursor-pointer select-none ${isMine ? 'bg-navy-500 text-white rounded-br-none' : 'bg-white dark:bg-slate-700 dark:text-white border dark:border-slate-600 rounded-bl-none'}`;
+                
+                // クリックでアクションバー開閉
+                bubble.onclick = (e) => {
+                    e.stopPropagation();
+                    if (activeActionBar && activeActionBar !== actionBar) closeActionBar();
+                    if (actionBar.classList.contains('hidden')) {
+                        actionBar.classList.remove('hidden');
+                        actionBar.classList.add('flex');
+                        activeActionBar = actionBar;
+                    } else {
+                        closeActionBar();
+                    }
+                };
 
-                // リプライ引用がある場合の表示
                 if (msg.replyTo) {
                     const quote = document.createElement('div');
                     quote.className = `text-xs p-2 mb-1.5 rounded-xl border-l-4 ${isMine ? 'bg-navy-600/80 border-blue-200 text-blue-100' : 'bg-gray-100 dark:bg-slate-600 border-navy-500 text-gray-600 dark:text-gray-200'}`;
@@ -843,14 +967,12 @@
 
                 const textBody = document.createElement('div');
                 const urlRegex = /(https?:\/\/[^\s]+)/g;
-                
-                // セキュリティ対策（XSS防止）をしてからURLをリンク化
                 const safeText = msg.text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
                 const linkColor = isMine ? 'text-blue-200 hover:text-blue-100' : 'text-blue-500 hover:text-blue-600 dark:text-blue-400';
-                textBody.innerHTML = safeText.replace(urlRegex, `<a href="$1" target="_blank" class="${linkColor} underline break-all">$1</a>`);
+                textBody.innerHTML = safeText.replace(urlRegex, `<a href="$1" target="_blank" class="${linkColor} underline break-all" onclick="event.stopPropagation()">$1</a>`);
                 bubble.appendChild(textBody);
 
-                // OGPプレビューの生成
+                // URLプレビュー処理
                 const urls = msg.text.match(urlRegex);
                 if (urls && urls.length > 0) {
                     const previewContainer = document.createElement('div');
@@ -859,16 +981,10 @@
                         const card = document.createElement('a');
                         card.href = url;
                         card.target = "_blank";
+                        card.onclick = (e) => e.stopPropagation();
                         card.className = `block border rounded-xl overflow-hidden flex shadow-sm hover:shadow transition no-underline text-left text-xs ${isMine ? 'bg-navy-600 border-navy-400 text-white' : 'bg-gray-50 dark:bg-slate-800 border-gray-200 dark:border-slate-600 text-gray-800 dark:text-gray-200'}`;
-                        
-                        // ロード中の仮表示
-                        card.innerHTML = `<div class="p-3 flex-1 overflow-hidden">
-                            <div class="font-bold truncate text-sm mb-1">${url}</div>
-                            <div class="text-xs opacity-80 truncate">プレビューを読み込んでいます...</div>
-                        </div>`;
+                        card.innerHTML = `<div class="p-3 flex-1 overflow-hidden"><div class="font-bold truncate text-sm mb-1">${url}</div><div class="text-xs opacity-80 truncate">プレビューを読み込んでいます...</div></div>`;
                         previewContainer.appendChild(card);
-                        
-                        // 無料APIを使ってOGP情報を取得
                         fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`)
                             .then(res => res.json())
                             .then(data => {
@@ -883,19 +999,14 @@
                                             <div class="text-[10px] opacity-80 line-clamp-2 mt-1">${desc}</div>
                                         </div>
                                     `;
-                                } else {
-                                    card.innerHTML = `<div class="p-2 flex-1 overflow-hidden"><div class="font-bold truncate">${url}</div></div>`;
                                 }
-                            }).catch(() => {
-                                card.innerHTML = `<div class="p-2 flex-1 overflow-hidden"><div class="font-bold truncate">${url}</div></div>`;
-                            });
+                            }).catch(() => {});
                     });
                     bubble.appendChild(previewContainer);
                 }
-                bubble.appendChild(textBody);
+
                 wrapper.appendChild(bubble);
 
-                // リアクションバッジ表示エリア
                 const reactions = msg.reactions || {};
                 const reactionKeys = Object.keys(reactions).filter(k => Array.isArray(reactions[k]) && reactions[k].length > 0);
                 if (reactionKeys.length > 0) {
@@ -907,16 +1018,17 @@
                         const badge = document.createElement('button');
                         badge.className = `text-xs px-2 py-0.5 rounded-full border flex items-center gap-1 transition ${hasReacted ? 'bg-blue-100 border-blue-400 text-navy-800 dark:bg-navy-900 dark:border-blue-500 dark:text-blue-200 font-bold' : 'bg-white border-gray-200 text-gray-600 dark:bg-slate-800 dark:border-slate-600 dark:text-gray-300'}`;
                         badge.textContent = `${emoji} ${users.length}`;
-                        badge.onclick = () => toggleReaction(msgId, emoji, reactions);
+                        badge.onclick = (e) => { e.stopPropagation(); toggleReaction(msgId, emoji, reactions); };
                         rContainer.appendChild(badge);
                     });
                     wrapper.appendChild(rContainer);
                 }
 
-                // ステータス行（時刻・編集済み・既読マーク）
                 const meta = document.createElement('div');
                 meta.className = "text-[10px] text-gray-400 mt-0.5 flex items-center gap-1.5 px-1";
-                if (isMine && msg.isRead) {
+                
+                // 既読の表示（オープンチャット時は非表示）
+                if (isMine && msg.isRead && !isGlobal) {
                     const readSpan = document.createElement('span');
                     readSpan.className = "text-navy-600 dark:text-blue-400 font-bold";
                     readSpan.textContent = "既読";
@@ -933,13 +1045,53 @@
                     meta.appendChild(timeSpan);
                 }
                 wrapper.appendChild(meta);
-
                 box.appendChild(wrapper);
-            });
+            }
+            
+            updatePinnedMessageBar(pinnedMsgData);
             box.scrollTop = box.scrollHeight;
         });
-    };
+    }
 
+    // チャット画面の背景をクリックしたらアクションバーを閉じる
+    document.getElementById('chat-messages').addEventListener('click', closeActionBar);
+
+    function closeActionBar() {
+        if (activeActionBar) {
+            activeActionBar.classList.add('hidden');
+            activeActionBar.classList.remove('flex');
+            activeActionBar = null;
+        }
+    }
+
+    async function togglePinMessage(msgId, shouldPin) {
+        if (shouldPin) {
+            // 現在のピン留めを解除（1ルーム1件上書き）
+            const q = query(collection(db, `chatApp_chats/${currentChatId}/messages`), where("isPinned", "==", true));
+            const snap = await getDocs(q);
+            snap.forEach(d => updateDoc(d.ref, { isPinned: false }));
+        }
+        await updateDoc(doc(db, `chatApp_chats/${currentChatId}/messages`, msgId), { isPinned: shouldPin });
+    }
+
+    function updatePinnedMessageBar(pinnedMsg) {
+        const bar = document.getElementById('pinned-msg-bar');
+        if (pinnedMsg) {
+            bar.classList.remove('hidden');
+            let sName = pinnedMsg.sender === auth.currentUser.email ? "自分" : "誰か";
+            if (pinnedMsg.sender !== auth.currentUser.email && nameCache.has(pinnedMsg.sender)) {
+                sName = nameCache.get(pinnedMsg.sender).name || nameCache.get(pinnedMsg.sender);
+            }
+            document.getElementById('pinned-msg-sender').textContent = sName + ": ";
+            document.getElementById('pinned-msg-text').textContent = pinnedMsg.text;
+            bar.onclick = () => {
+                const target = document.getElementById(`msg-${pinnedMsg.id}`);
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            };
+        } else {
+            bar.classList.add('hidden');
+        }
+    }
     // リアクションの追加・取り消し
     window.toggleReaction = async (msgId, emoji, currentReactions) => {
         if (!currentChatId) return;
@@ -978,6 +1130,7 @@
             timestamp: serverTimestamp(),
             isRead: false,
             isEdited: false,
+            isPinned: false,
             reactions: {}
         };
         if (replyingTo) {
@@ -1306,6 +1459,71 @@
     document.getElementById('send-msg-btn').addEventListener('click', () => {
         setTimeout(() => { chatTextarea.style.height = 'auto'; }, 50);
     });
+
+    // --- 通知関連（Web Audio API & デスクトップ通知） ---
+    let isSoundEnabled = localStorage.getItem('sound_enabled') !== 'false'; // 初期値ON
+    const soundToggle = document.getElementById('sound-toggle');
+    const soundKnob = document.getElementById('sound-knob');
+    
+    function updateSoundToggleUI() {
+        if (!soundKnob || !soundToggle) return;
+        if (isSoundEnabled) {
+            soundKnob.classList.add('translate-x-5');
+            soundToggle.classList.add('bg-navy-500');
+            soundToggle.classList.remove('bg-gray-300');
+        } else {
+            soundKnob.classList.remove('translate-x-5');
+            soundToggle.classList.remove('bg-navy-500');
+            soundToggle.classList.add('bg-gray-300');
+        }
+    }
+    updateSoundToggleUI();
+
+    if(soundToggle) {
+        soundToggle.addEventListener('click', () => {
+            isSoundEnabled = !isSoundEnabled;
+            localStorage.setItem('sound_enabled', isSoundEnabled);
+            updateSoundToggleUI();
+            if (isSoundEnabled) playNotificationSound(); // ONにした瞬間にテスト再生
+        });
+    }
+
+    if(document.getElementById('request-notify-btn')) {
+        document.getElementById('request-notify-btn').addEventListener('click', async () => {
+            if (!("Notification" in window)) return alert("このブラウザは通知に対応していません");
+            const perm = await Notification.requestPermission();
+            if (perm === "denied") {
+                document.getElementById('notify-denied-msg').classList.remove('hidden');
+            } else if (perm === "granted") {
+                alert("デスクトップ通知が許可されました！");
+                document.getElementById('notify-denied-msg').classList.add('hidden');
+            }
+        });
+    }
+    
+    function playNotificationSound() {
+        if (!isSoundEnabled) return;
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1760, ctx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.5, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.3);
+        } catch (e) { console.warn("通知音エラー", e); }
+    }
+
+    function showDesktopNotification(title, body) {
+        if ("Notification" in window && Notification.permission === "granted") {
+            new Notification(title, { body });
+        }
+    }
 </script>
 </body>
 </html>
