@@ -1374,23 +1374,39 @@
     };
 
     document.getElementById('send-msg-btn').addEventListener('click', async () => {
+        const btn = document.getElementById('send-msg-btn');
         const input = document.getElementById('chat-input');
+        
         if (!input.value.trim() || !currentChatId) return;
-        const msgData = {
-            sender: auth.currentUser.email,
-            text: input.value.trim(),
-            timestamp: serverTimestamp(),
-            isRead: false,
-            isEdited: false,
-            isPinned: false,
-            reactions: {}
-        };
-        if (replyingTo) {
-            msgData.replyTo = replyingTo;
+        
+        // ▼ 追加: 連打防止のためボタンを無効化
+        btn.disabled = true;
+        btn.classList.add('opacity-50', 'cursor-not-allowed');
+
+        try {
+            const msgData = {
+                sender: auth.currentUser.email,
+                text: input.value.trim(),
+                timestamp: serverTimestamp(),
+                isRead: false,
+                isEdited: false,
+                isPinned: false,
+                reactions: {}
+            };
+            if (replyingTo) {
+                msgData.replyTo = replyingTo;
+            }
+            await addDoc(collection(db, `chatApp_chats/${currentChatId}/messages`), msgData);
+            input.value = "";
+            cancelReply();
+        } catch (error) {
+            alert("メッセージの送信に失敗しました。");
+            console.error(error);
+        } finally {
+            // ▼ 追加: 処理が終わったらボタンを有効化して元に戻す
+            btn.disabled = false;
+            btn.classList.remove('opacity-50', 'cursor-not-allowed');
         }
-        await addDoc(collection(db, `chatApp_chats/${currentChatId}/messages`), msgData);
-        input.value = "";
-        cancelReply();
     });
     window.reportMessage = async (msgId, text, sender) => {
         if (!confirm("不適切な発言として管理者に通報しますか？")) return;
