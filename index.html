@@ -146,19 +146,164 @@
                 </div>
             </div>
 
-            <!-- カレンダータブ (新規) -->
-            <div id="tab-calendar" class="hidden space-y-4">
+            <!-- カレンダータブ (高機能版) -->
+            <div id="tab-calendar" class="hidden space-y-4 pb-6">
+                <!-- カレンダー本体 -->
+                <div class="bg-white dark:bg-slate-700 p-3 md:p-4 rounded-2xl shadow-sm border dark:border-slate-600">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="changeMonth(-1)" class="p-2 bg-gray-100 dark:bg-slate-600 rounded-xl hover:bg-gray-200 dark:hover:bg-slate-500 font-bold dark:text-white transition">◀</button>
+                            <h3 id="cal-month-year" class="font-bold text-base md:text-lg dark:text-white px-2"></h3>
+                            <button onclick="changeMonth(1)" class="p-2 bg-gray-100 dark:bg-slate-600 rounded-xl hover:bg-gray-200 dark:hover:bg-slate-500 font-bold dark:text-white transition">▶</button>
+                            <button onclick="goToToday()" class="ml-1 px-2.5 py-1.5 text-xs bg-blue-50 text-navy-700 dark:bg-slate-600 dark:text-blue-300 rounded-lg font-bold hover:bg-blue-100 transition">今日</button>
+                        </div>
+                        <!-- 右上の予定追加ボタン -->
+                        <button onclick="openEventModal()" class="bg-navy-600 hover:bg-navy-700 text-white w-9 h-9 rounded-full flex items-center justify-center font-bold text-xl shadow transition" title="予定を追加">＋</button>
+                    </div>
+
+                    <!-- 色の凡例 -->
+                    <div class="flex items-center justify-end gap-3 text-[11px] mb-2 text-gray-600 dark:text-gray-300">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>予定</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>提出物</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>イベント</span>
+                    </div>
+
+                    <div class="grid grid-cols-7 text-center text-xs font-bold text-gray-500 dark:text-gray-300 mb-1">
+                        <div class="text-red-500">日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div class="text-blue-500">土</div>
+                    </div>
+                    <div id="cal-grid" class="grid grid-cols-7 border-t border-l border-gray-200 dark:border-slate-600 rounded-xl overflow-hidden bg-white dark:bg-slate-800"></div>
+                </div>
+
+                <!-- 選択した日の予定一覧 (デイリービュー) -->
                 <div class="bg-white dark:bg-slate-700 p-4 rounded-2xl shadow-sm border dark:border-slate-600">
-                    <div class="flex justify-between items-center mb-4">
-                        <button onclick="changeMonth(-1)" class="p-2 bg-gray-100 dark:bg-slate-600 rounded-xl hover:bg-gray-200 font-bold dark:text-white">◀</button>
-                        <h3 id="cal-month-year" class="font-bold text-lg dark:text-white"></h3>
-                        <button onclick="changeMonth(1)" class="p-2 bg-gray-100 dark:bg-slate-600 rounded-xl hover:bg-gray-200 font-bold dark:text-white">▶</button>
+                    <div class="flex justify-between items-center mb-3 pb-2 border-b dark:border-slate-600">
+                        <h4 id="selected-date-title" class="font-bold text-sm md:text-base text-navy-800 dark:text-white"></h4>
+                        <!-- 下部バーの予定追加ボタン -->
+                        <button onclick="openEventModal()" class="bg-navy-600 hover:bg-navy-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow flex items-center gap-1 transition">
+                            <span>＋</span><span>この日に追加</span>
+                        </button>
                     </div>
-                    <div class="grid grid-cols-7 gap-1 text-center text-xs font-bold text-gray-500 dark:text-gray-300 mb-2">
-                        <div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div>
+                    <div id="daily-events-list" class="space-y-2"></div>
+                </div>
+            </div>
+
+            <!-- 予定の追加・編集モーダル -->
+            <div id="event-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
+                <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-3xl p-5 shadow-2xl border dark:border-slate-600 max-h-[90vh] overflow-y-auto space-y-4">
+                    <div class="flex justify-between items-center border-b dark:border-slate-700 pb-3">
+                        <h3 id="event-modal-title" class="font-bold text-lg text-navy-800 dark:text-white">新しい予定</h3>
+                        <button onclick="closeEventModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-white text-xl font-bold px-2">✕</button>
                     </div>
-                    <div id="cal-grid" class="grid grid-cols-7 gap-1 text-sm dark:text-white"></div>
-                    <p class="text-xs text-gray-400 mt-4 text-center">※日付をタップして予定を保存できます</p>
+
+                    <div id="event-lock-notice" class="hidden bg-amber-50 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 text-xs p-2.5 rounded-xl font-bold">
+                        🔒 この予定は管理者によりロックされているため、編集・削除できません。
+                    </div>
+
+                    <div>
+                        <label class="text-xs font-bold text-gray-500 dark:text-gray-400 block mb-1">予定の名前 *</label>
+                        <input type="text" id="ev-title" placeholder="例: 数学のワーク提出、球技大会" class="w-full p-3 text-sm rounded-xl border border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white focus:outline-none focus:border-navy-500">
+                    </div>
+
+                    <div>
+                        <label class="text-xs font-bold text-gray-500 dark:text-gray-400 block mb-1">予定の種類</label>
+                        <div class="grid grid-cols-3 gap-2 text-xs font-bold">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="ev-category" value="schedule" class="peer hidden" checked>
+                                <div class="p-2.5 text-center rounded-xl border border-gray-200 dark:border-slate-600 peer-checked:bg-red-100 peer-checked:text-red-800 peer-checked:border-red-400 dark:peer-checked:bg-red-900/60 dark:peer-checked:text-red-200 transition">🔴 予定</div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="ev-category" value="homework" class="peer hidden">
+                                <div class="p-2.5 text-center rounded-xl border border-gray-200 dark:border-slate-600 peer-checked:bg-blue-100 peer-checked:text-blue-800 peer-checked:border-blue-400 dark:peer-checked:bg-blue-900/60 dark:peer-checked:text-blue-200 transition">🔵 提出物</div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="ev-category" value="event" class="peer hidden">
+                                <div class="p-2.5 text-center rounded-xl border border-gray-200 dark:border-slate-600 peer-checked:bg-emerald-100 peer-checked:text-emerald-800 peer-checked:border-emerald-400 dark:peer-checked:bg-emerald-900/60 dark:peer-checked:text-emerald-200 transition">🟢 イベント</div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-xs font-bold text-gray-500 dark:text-gray-400 block mb-1">開始日</label>
+                            <input type="date" id="ev-start-date" class="w-full p-2.5 text-sm rounded-xl border border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white focus:outline-none">
+                        </div>
+                        <div id="ev-end-date-wrap">
+                            <label class="text-xs font-bold text-gray-500 dark:text-gray-400 block mb-1">終了日</label>
+                            <input type="date" id="ev-end-date" class="w-full p-2.5 text-sm rounded-xl border border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-xs font-bold text-gray-500 dark:text-gray-400 block mb-1">開始時間 (任意)</label>
+                            <input type="time" id="ev-start-time" class="w-full p-2.5 text-sm rounded-xl border border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-gray-500 dark:text-gray-400 block mb-1">終了時間 (任意)</label>
+                            <input type="time" id="ev-end-time" class="w-full p-2.5 text-sm rounded-xl border border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white focus:outline-none">
+                        </div>
+                    </div>
+
+                    <!-- 繰り返し設定 -->
+                    <div class="bg-gray-50 dark:bg-slate-700/60 p-3 rounded-xl border dark:border-slate-600 space-y-2">
+                        <label class="text-xs font-bold text-gray-600 dark:text-gray-300 block">🔁 繰り返し設定</label>
+                        <select id="ev-repeat-type" onchange="onRepeatTypeChange()" class="w-full p-2.5 text-sm rounded-xl border border-gray-300 dark:border-slate-600 dark:bg-slate-800 dark:text-white focus:outline-none">
+                            <option value="none">繰り返さない</option>
+                            <option value="daily">毎日</option>
+                            <option value="weekly">毎週（曜日指定）</option>
+                            <option value="monthly">毎月（日付指定）</option>
+                        </select>
+
+                        <!-- 毎週の曜日指定 -->
+                        <div id="ev-repeat-weekly-box" class="hidden pt-1">
+                            <label class="text-[11px] font-bold text-gray-500 dark:text-gray-400 block mb-1">繰り返す曜日</label>
+                            <select id="ev-repeat-weekday" class="w-full p-2 text-sm rounded-xl border border-gray-300 dark:border-slate-600 dark:bg-slate-800 dark:text-white">
+                                <option value="0">毎週 日曜日</option>
+                                <option value="1">毎週 月曜日</option>
+                                <option value="2">毎週 火曜日</option>
+                                <option value="3">毎週 水曜日</option>
+                                <option value="4">毎週 木曜日</option>
+                                <option value="5">毎週 金曜日</option>
+                                <option value="6">毎週 土曜日</option>
+                            </select>
+                        </div>
+
+                        <!-- 毎月の日指定 -->
+                        <div id="ev-repeat-monthly-box" class="hidden pt-1">
+                            <label class="text-[11px] font-bold text-gray-500 dark:text-gray-400 block mb-1">繰り返す日</label>
+                            <select id="ev-repeat-monthday" class="w-full p-2 text-sm rounded-xl border border-gray-300 dark:border-slate-600 dark:bg-slate-800 dark:text-white"></select>
+                        </div>
+
+                        <!-- 繰り返し終了日 -->
+                        <div id="ev-repeat-end-box" class="hidden pt-1">
+                            <label class="text-[11px] font-bold text-gray-500 dark:text-gray-400 block mb-1">繰り返しの終了日 *</label>
+                            <input type="date" id="ev-repeat-end" class="w-full p-2 text-sm rounded-xl border border-gray-300 dark:border-slate-600 dark:bg-slate-800 dark:text-white">
+                        </div>
+                    </div>
+
+                    <!-- オープンチャットへのリマインド -->
+                    <div class="flex items-center justify-between bg-blue-50 dark:bg-slate-700/60 p-3 rounded-xl border border-blue-100 dark:border-slate-600">
+                        <div>
+                            <p class="text-xs font-bold text-navy-800 dark:text-blue-300">📢 オープンチャットにリマインド</p>
+                            <p class="text-[10px] text-gray-500 dark:text-gray-400">当日の朝、最初に誰かが開いた時に自動通知します</p>
+                        </div>
+                        <input type="checkbox" id="ev-remind" class="w-5 h-5 accent-navy-600 rounded cursor-pointer">
+                    </div>
+
+                    <!-- 管理者専用ロック -->
+                    <div id="ev-admin-lock-box" class="hidden flex items-center justify-between bg-red-50 dark:bg-red-900/30 p-3 rounded-xl border border-red-200 dark:border-red-800">
+                        <div>
+                            <p class="text-xs font-bold text-red-700 dark:text-red-300">🔒 予定をロックする（管理者専用）</p>
+                            <p class="text-[10px] text-red-500 dark:text-red-400">他のユーザーによる編集・削除を禁止します</p>
+                        </div>
+                        <input type="checkbox" id="ev-locked" class="w-5 h-5 accent-red-600 rounded cursor-pointer">
+                    </div>
+
+                    <!-- ボタン群 -->
+                    <div id="event-modal-actions" class="flex gap-2 pt-2">
+                        <button id="ev-delete-btn" onclick="deleteCalendarEvent()" class="hidden px-4 py-3 bg-red-100 hover:bg-red-200 text-red-600 dark:bg-red-900/50 dark:text-red-300 font-bold rounded-xl text-sm transition">削除</button>
+                        <button id="ev-save-btn" onclick="saveCalendarEvent()" class="flex-1 py-3 bg-navy-600 hover:bg-navy-700 text-white font-bold rounded-xl text-sm shadow transition">保存する</button>
+                    </div>
                 </div>
             </div>
 
@@ -565,6 +710,7 @@
                 listenToAnnouncements();
                 listenToFriendRequests();
                 listenToFriends();
+                checkDailyReminders();
             } catch(e) {
                 alert("データベースエラー: " + e.message);
                 await signOut(auth);
@@ -1789,92 +1935,539 @@
         }
     });
 
-    // --- 4. カレンダー機能 ---
+    // --- 4. 高機能グループカレンダー機能 ---
     let calDate = new Date();
+    let selectedDateStr = getTodayStr();
+    let allCalendarEvents = [];
+    let unsubCalendar = null;
+    let editingEventId = null;
+
+    // 毎月の日付セレクトボックス（1〜31日）を初期化
+    const monthDaySelect = document.getElementById('ev-repeat-monthday');
+    if (monthDaySelect) {
+        for (let i = 1; i <= 31; i++) {
+            const opt = document.createElement('option');
+            opt.value = i;
+            opt.textContent = `毎月 ${i}日`;
+            monthDaySelect.appendChild(opt);
+        }
+    }
+
+    // 日付ユーティリティ（タイムゾーンずれ防止）
+    function getTodayStr() {
+        const now = new Date();
+        return formatDateStr(now.getFullYear(), now.getMonth() + 1, now.getDate());
+    }
+
+    function formatDateStr(y, m, d) {
+        return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+
+    function parseDateStr(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d);
+    }
+
+    const CATEGORY_STYLES = {
+        schedule: {
+            label: '予定',
+            bar: 'bg-red-100 text-red-800 border-red-300 dark:bg-red-900/70 dark:text-red-200 dark:border-red-700',
+            dot: 'bg-red-500'
+        },
+        homework: {
+            label: '提出物',
+            bar: 'bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-900/70 dark:text-blue-200 dark:border-blue-700',
+            dot: 'bg-blue-500'
+        },
+        event: {
+            label: 'イベント',
+            bar: 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/70 dark:text-emerald-200 dark:border-emerald-700',
+            dot: 'bg-emerald-500'
+        }
+    };
+
+    // 全員共有カレンダーのリアルタイム監視を開始
+    function startListeningCalendar() {
+        if (unsubCalendar) return;
+        unsubCalendar = onSnapshot(collection(db, "chatApp_sharedCalendar"), (snapshot) => {
+            allCalendarEvents = [];
+            snapshot.forEach(docSnap => {
+                allCalendarEvents.push({ id: docSnap.id, ...docSnap.data() });
+            });
+            renderCalendar();
+            renderDailyEvents(selectedDateStr);
+        });
+    }
+
     window.changeMonth = (dir) => {
         calDate.setMonth(calDate.getMonth() + dir);
         renderCalendar();
     };
 
-    async function renderCalendar() {
-        if (!auth.currentUser) return;
+    window.goToToday = () => {
+        calDate = new Date();
+        selectedDateStr = getTodayStr();
+        renderCalendar();
+        renderDailyEvents(selectedDateStr);
+    };
+
+    window.selectCalendarDate = (dateStr) => {
+        selectedDateStr = dateStr;
+        renderCalendar();
+        renderDailyEvents(dateStr);
+    };
+
+    // 指定した日に該当する予定を判定して返す
+    function getEventsForDate(dateStr) {
+        const targetDate = parseDateStr(dateStr);
+        const targetDayOfWeek = targetDate.getDay();
+        const targetDayOfMonth = targetDate.getDate();
+
+        return allCalendarEvents.filter(ev => {
+            if (!ev.startDate) return false;
+            if (ev.repeatType && ev.repeatType !== 'none') {
+                const endLimit = ev.repeatEndDate || ev.startDate;
+                if (dateStr < ev.startDate || dateStr > endLimit) return false;
+                if (ev.repeatType === 'daily') return true;
+                if (ev.repeatType === 'weekly') return Number(ev.repeatWeekDay) === targetDayOfWeek;
+                if (ev.repeatType === 'monthly') return Number(ev.repeatMonthDay) === targetDayOfMonth;
+                return false;
+            } else {
+                const endD = ev.endDate || ev.startDate;
+                return dateStr >= ev.startDate && dateStr <= endD;
+            }
+        }).sort((a, b) => {
+            // 複数日跨ぎの予定を優先して上に並べる（バーを綺麗に繋げるため）
+            const aMulti = (a.repeatType === 'none' || !a.repeatType) && a.endDate && a.endDate > a.startDate ? 1 : 0;
+            const bMulti = (b.repeatType === 'none' || !b.repeatType) && b.endDate && b.endDate > b.startDate ? 1 : 0;
+            if (aMulti !== bMulti) return bMulti - aMulti;
+            if (a.startDate !== b.startDate) return a.startDate.localeCompare(b.startDate);
+            return (a.startTime || '99:99').localeCompare(b.startTime || '99:99');
+        });
+    }
+
+    // カレンダーグリッドの描画（数日跨ぎ接続＆スタック表示対応）
+    function renderCalendar() {
         const y = calDate.getFullYear();
         const m = calDate.getMonth();
-        document.getElementById('cal-month-year').textContent = `${y}年 ${m+1}月`;
-        
+        document.getElementById('cal-month-year').textContent = `${y}年 ${m + 1}月`;
+
         const firstDay = new Date(y, m, 1).getDay();
         const daysInMonth = new Date(y, m + 1, 0).getDate();
+        const todayStr = getTodayStr();
         const grid = document.getElementById('cal-grid');
         grid.innerHTML = '';
-        
-        for(let i = 0; i < firstDay; i++) {
-            grid.innerHTML += `<div class="p-2"></div>`;
-        }
-        
-        // Firestoreから予定を取得
-        const eventsRef = collection(db, "chatApp_calendar");
-        const qData = query(eventsRef, where("email", "==", auth.currentUser.email), where("yearMonth", "==", `${y}-${m+1}`));
-        let eventsMap = {};
-        try {
-            const snap = await getDocs(qData);
-            snap.forEach(d => { eventsMap[d.data().date] = d.data().text; });
-        } catch(e) {} // 初期設定でコレクションがないエラーをスキップ
 
-        for(let d = 1; d <= daysInMonth; d++) {
-            const dateStr = `${y}-${m+1}-${d}`;
-            const hasEvent = eventsMap[dateStr];
-            
+        // 複数日跨ぎバーの高さを揃えるためのスロット管理マップ（dateStr -> [eventId, eventId, ...]）
+        const slotMap = {};
+        for (let d = 1; d <= daysInMonth; d++) {
+            slotMap[formatDateStr(y, m + 1, d)] = [];
+        }
+
+        // 各日のイベントに対して表示スロットを割り当て
+        for (let d = 1; d <= daysInMonth; d++) {
+            const dateStr = formatDateStr(y, m + 1, d);
+            const dayEvents = getEventsForDate(dateStr);
+
+            dayEvents.forEach(ev => {
+                // すでに前日から継続してスロットに入っていれば同じ行番号を維持
+                let assignedSlot = slotMap[dateStr].indexOf(ev.id);
+                if (assignedSlot === -1) {
+                    // 空いている一番上の行を探す
+                    let s = 0;
+                    while (slotMap[dateStr][s] !== undefined) s++;
+                    slotMap[dateStr][s] = ev.id;
+
+                    // 単発の複数日予定なら、終了日まで同じスロット番号を予約する
+                    if ((!ev.repeatType || ev.repeatType === 'none') && ev.endDate && ev.endDate > dateStr) {
+                        for (let nextD = d + 1; nextD <= daysInMonth; nextD++) {
+                            const nextStr = formatDateStr(y, m + 1, nextD);
+                            if (nextStr <= ev.endDate) {
+                                slotMap[nextStr][s] = ev.id;
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 月初の空白セル
+        for (let i = 0; i < firstDay; i++) {
+            const emptyCell = document.createElement('div');
+            emptyCell.className = "min-h-[82px] md:min-h-[96px] border-r border-b border-gray-200 dark:border-slate-600 bg-gray-50/50 dark:bg-slate-800/50";
+            grid.appendChild(emptyCell);
+        }
+
+        // 日付セルの描画
+        for (let d = 1; d <= daysInMonth; d++) {
+            const dateStr = formatDateStr(y, m + 1, d);
+            const dayOfWeek = new Date(y, m, d).getDay();
+            const isToday = dateStr === todayStr;
+            const isSelected = dateStr === selectedDateStr;
+
             const cell = document.createElement('div');
-            cell.className = "flex flex-col p-1 border rounded-xl h-16 cursor-pointer hover:bg-gray-50 dark:border-slate-600 dark:hover:bg-slate-700 transition relative overflow-hidden bg-white dark:bg-slate-800 shadow-sm";
-            cell.onclick = () => window.showCalEvent(y, m, d, hasEvent || "");
-            
+            cell.className = `min-h-[82px] md:min-h-[96px] border-r border-b border-gray-200 dark:border-slate-600 py-1 cursor-pointer transition flex flex-col relative select-none ${
+                isSelected ? 'bg-blue-50/80 dark:bg-slate-700 ring-2 ring-inset ring-navy-500' : 'hover:bg-gray-50 dark:hover:bg-slate-700/50'
+            }`;
+            cell.onclick = () => window.selectCalendarDate(dateStr);
+
+            // 日付数字ヘッダー
+            const numWrap = document.createElement('div');
+            numWrap.className = "flex justify-center items-center mb-1";
             const dayNum = document.createElement('span');
-            dayNum.className = "text-xs font-bold text-gray-700 dark:text-gray-300";
-            if(y === new Date().getFullYear() && m === new Date().getMonth() && d === new Date().getDate()){
-                dayNum.className = "text-xs font-bold text-white bg-navy-500 rounded-full w-5 h-5 flex items-center justify-center";
+            if (isToday) {
+                dayNum.className = "w-5 h-5 md:w-6 md:h-6 rounded-full bg-navy-600 text-white font-bold text-xs flex items-center justify-center shadow-xs";
+            } else {
+                const colorClass = dayOfWeek === 0 ? 'text-red-500' : (dayOfWeek === 6 ? 'text-blue-500' : 'text-gray-700 dark:text-gray-200');
+                dayNum.className = `text-xs font-bold ${colorClass}`;
             }
             dayNum.textContent = d;
-            
-            cell.appendChild(dayNum);
-            
-            if(hasEvent) {
-                const badge = document.createElement('div');
-                badge.className = "text-[9px] bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 mt-1 px-1 rounded font-bold break-all line-clamp-2 leading-tight";
-                badge.textContent = hasEvent;
-                cell.appendChild(badge);
+            numWrap.appendChild(dayNum);
+            cell.appendChild(numWrap);
+
+            // スタック表示（最大3行まで、4件以上なら3行目に「他○件」）
+            const slots = slotMap[dateStr] || [];
+            const validIds = slots.filter(id => id !== undefined);
+            const maxVisible = validIds.length > 3 ? 2 : 3;
+
+            const stackContainer = document.createElement('div');
+            stackContainer.className = "flex flex-col gap-[2px] w-full";
+
+            for (let s = 0; s < Math.min(slots.length, maxVisible); s++) {
+                const evId = slots[s];
+                if (!evId) {
+                    // 位置合わせ用の透明スペーサー
+                    const spacer = document.createElement('div');
+                    spacer.className = "h-4 text-[10px]";
+                    stackContainer.appendChild(spacer);
+                    continue;
+                }
+
+                const ev = allCalendarEvents.find(e => e.id === evId);
+                if (!ev) continue;
+
+                const style = CATEGORY_STYLES[ev.category] || CATEGORY_STYLES.schedule;
+                const isMulti = (!ev.repeatType || ev.repeatType === 'none') && ev.endDate && ev.endDate > ev.startDate;
+                const isStart = !isMulti || dateStr === ev.startDate;
+                const isEnd = !isMulti || dateStr === ev.endDate;
+
+                const bar = document.createElement('div');
+                let shapeClass = "mx-0.5 rounded px-1";
+                if (isMulti) {
+                    if (isStart && !isEnd) {
+                        shapeClass = "ml-0.5 -mr-[1px] rounded-l pl-1 pr-0 border-r-0";
+                    } else if (!isStart && !isEnd) {
+                        shapeClass = "-mx-[1px] rounded-none px-0 border-x-0";
+                    } else if (!isStart && isEnd) {
+                        shapeClass = "-ml-[1px] mr-0.5 rounded-r pl-0 pr-1 border-l-0";
+                    }
+                }
+
+                bar.className = `h-4 text-[10px] leading-4 font-bold truncate border ${style.bar} ${shapeClass}`;
+                // 開始日、または週の左端（日曜日）にタイトル文字を表示
+                if (isStart || dayOfWeek === 0 || d === 1) {
+                    bar.textContent = (ev.isLocked ? '🔒' : '') + ev.title;
+                } else {
+                    bar.innerHTML = '&nbsp;';
+                }
+                stackContainer.appendChild(bar);
             }
+
+            if (validIds.length > 3) {
+                const moreCount = validIds.length - 2;
+                const moreBadge = document.createElement('div');
+                moreBadge.className = "text-[9px] text-center font-bold text-gray-500 dark:text-gray-400 leading-tight";
+                moreBadge.textContent = `他${moreCount}件`;
+                stackContainer.appendChild(moreBadge);
+            }
+
+            cell.appendChild(stackContainer);
             grid.appendChild(cell);
+        }
+
+        // 月末の余白セル（枠線を綺麗に閉じるため）
+        const totalCells = firstDay + daysInMonth;
+        const remainder = totalCells % 7;
+        if (remainder > 0) {
+            for (let i = 0; i < 7 - remainder; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = "min-h-[82px] md:min-h-[96px] border-r border-b border-gray-200 dark:border-slate-600 bg-gray-50/50 dark:bg-slate-800/50";
+                grid.appendChild(emptyCell);
+            }
         }
     }
 
-    window.showCalEvent = async (y, m, d, currentText) => {
-        const newText = prompt(`${y}年${m+1}月${d}日の予定を入力 (空で削除):`, currentText);
-        if (newText !== null) {
-            const dateStr = `${y}-${m+1}-${d}`;
-            const ymStr = `${y}-${m+1}`;
-            const refId = `${auth.currentUser.email}_${dateStr}`;
-            
-            if (newText.trim() === "") {
-                await deleteDoc(doc(db, "chatApp_calendar", refId));
-            } else {
-                await setDoc(doc(db, "chatApp_calendar", refId), {
-                    email: auth.currentUser.email,
-                    yearMonth: ymStr,
-                    date: dateStr,
-                    text: newText.trim(),
-                    timestamp: serverTimestamp()
-                });
+    // 選択した日の予定一覧（デイリービュー）を描画
+    function renderDailyEvents(dateStr) {
+        const dObj = parseDateStr(dateStr);
+        const weekNames = ['日', '月', '火', '水', '木', '金', '土'];
+        const titleEl = document.getElementById('selected-date-title');
+        if (titleEl) {
+            const isTodayLabel = dateStr === getTodayStr() ? ' (今日)' : '';
+            titleEl.textContent = `${dObj.getFullYear()}年${dObj.getMonth() + 1}月${dObj.getDate()}日 (${weekNames[dObj.getDay()]})${isTodayLabel}`;
+        }
+
+        const listEl = document.getElementById('daily-events-list');
+        if (!listEl) return;
+        listEl.innerHTML = '';
+
+        const events = getEventsForDate(dateStr);
+        if (events.length === 0) {
+            listEl.innerHTML = `<p class="text-xs text-gray-400 text-center py-4">この日の予定はありません</p>`;
+            return;
+        }
+
+        events.forEach(ev => {
+            const style = CATEGORY_STYLES[ev.category] || CATEGORY_STYLES.schedule;
+            const item = document.createElement('div');
+            item.className = "flex items-center justify-between p-3 rounded-xl border border-gray-200 dark:border-slate-600 bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 cursor-pointer transition shadow-2xs";
+            item.onclick = () => openEventModal(ev);
+
+            let subInfo = [];
+            if (ev.startTime || ev.endTime) {
+                subInfo.push(`⏰ ${ev.startTime || ''}〜${ev.endTime || ''}`);
             }
-            renderCalendar();
+            if ((!ev.repeatType || ev.repeatType === 'none') && ev.endDate && ev.endDate > ev.startDate) {
+                subInfo.push(`📅 ${ev.startDate.slice(5).replace('-', '/')} 〜 ${ev.endDate.slice(5).replace('-', '/')}`);
+            }
+            if (ev.repeatType && ev.repeatType !== 'none') {
+                const repLabels = { daily: '毎日', weekly: '毎週', monthly: '毎月' };
+                subInfo.push(`🔁 ${repLabels[ev.repeatType]}`);
+            }
+            if (ev.remind) {
+                subInfo.push(`📢 リマインドON`);
+            }
+
+            item.innerHTML = `
+                <div class="flex items-center gap-3 overflow-hidden">
+                    <span class="w-3.5 h-3.5 rounded-full flex-shrink-0 ${style.dot}"></span>
+                    <div class="overflow-hidden">
+                        <div class="font-bold text-sm dark:text-white truncate">
+                            ${ev.isLocked ? '<span class="mr-1" title="管理者ロック中">🔒</span>' : ''}${ev.title}
+                        </div>
+                        <div class="text-[11px] text-gray-500 dark:text-gray-400 flex flex-wrap gap-2 mt-0.5">
+                            <span class="font-bold">[${style.label}]</span>
+                            ${subInfo.map(s => `<span>${s}</span>`).join('')}
+                        </div>
+                    </div>
+                </div>
+                <span class="text-gray-400 text-xs ml-2 flex-shrink-0">編集 ›</span>
+            `;
+            listEl.appendChild(item);
+        });
+    }
+
+    // 繰り返しUIの表示切り替え
+    window.onRepeatTypeChange = () => {
+        const type = document.getElementById('ev-repeat-type').value;
+        document.getElementById('ev-repeat-weekly-box').classList.toggle('hidden', type !== 'weekly');
+        document.getElementById('ev-repeat-monthly-box').classList.toggle('hidden', type !== 'monthly');
+        document.getElementById('ev-repeat-end-box').classList.toggle('hidden', type === 'none');
+        document.getElementById('ev-end-date-wrap').classList.toggle('hidden', type !== 'none');
+    };
+
+    // 予定追加・編集モーダルを開く
+    window.openEventModal = (ev = null) => {
+        const modal = document.getElementById('event-modal');
+        const isAdmin = auth.currentUser && auth.currentUser.email === ADMIN_EMAIL;
+        editingEventId = ev ? ev.id : null;
+
+        document.getElementById('event-modal-title').textContent = ev ? '予定の編集' : '新しい予定を追加';
+        document.getElementById('ev-title').value = ev ? ev.title : '';
+
+        const cat = ev ? (ev.category || 'schedule') : 'schedule';
+        document.querySelectorAll('input[name="ev-category"]').forEach(r => {
+            r.checked = (r.value === cat);
+        });
+
+        const baseDate = ev ? ev.startDate : selectedDateStr;
+        document.getElementById('ev-start-date').value = baseDate;
+        document.getElementById('ev-end-date').value = ev ? (ev.endDate || baseDate) : baseDate;
+        document.getElementById('ev-start-time').value = ev ? (ev.startTime || '') : '';
+        document.getElementById('ev-end-time').value = ev ? (ev.endTime || '') : '';
+
+        const repType = ev ? (ev.repeatType || 'none') : 'none';
+        document.getElementById('ev-repeat-type').value = repType;
+        const baseObj = parseDateStr(baseDate);
+        document.getElementById('ev-repeat-weekday').value = ev && ev.repeatWeekDay !== undefined ? ev.repeatWeekDay : baseObj.getDay();
+        document.getElementById('ev-repeat-monthday').value = ev && ev.repeatMonthDay !== undefined ? ev.repeatMonthDay : baseObj.getDate();
+        document.getElementById('ev-repeat-end').value = ev ? (ev.repeatEndDate || baseDate) : baseDate;
+        onRepeatTypeChange();
+
+        document.getElementById('ev-remind').checked = ev ? Boolean(ev.remind) : false;
+
+        // 管理者ロックUIの制御
+        const adminLockBox = document.getElementById('ev-admin-lock-box');
+        if (isAdmin) {
+            adminLockBox.classList.remove('hidden');
+            document.getElementById('ev-locked').checked = ev ? Boolean(ev.isLocked) : false;
+        } else {
+            adminLockBox.classList.add('hidden');
+        }
+
+        // ロックされている予定を一般ユーザーが開いた場合の制限
+        const isLockedForMe = ev && ev.isLocked && !isAdmin;
+        document.getElementById('event-lock-notice').classList.toggle('hidden', !isLockedForMe);
+        document.getElementById('ev-save-btn').classList.toggle('hidden', isLockedForMe);
+        document.getElementById('ev-delete-btn').classList.toggle('hidden', !ev || isLockedForMe);
+
+        modal.classList.remove('hidden');
+    };
+
+    window.closeEventModal = () => {
+        document.getElementById('event-modal').classList.add('hidden');
+        editingEventId = null;
+    };
+
+    // 予定の保存（新規・更新）
+    window.saveCalendarEvent = async () => {
+        if (!auth.currentUser) return;
+        const title = document.getElementById('ev-title').value.trim();
+        if (!title) return alert("予定の名前を入力してください");
+
+        const category = document.querySelector('input[name="ev-category"]:checked').value;
+        const startDate = document.getElementById('ev-start-date').value;
+        let endDate = document.getElementById('ev-end-date').value || startDate;
+        if (!startDate) return alert("開始日を指定してください");
+        if (endDate < startDate) endDate = startDate;
+
+        const startTime = document.getElementById('ev-start-time').value;
+        const endTime = document.getElementById('ev-end-time').value;
+        const repeatType = document.getElementById('ev-repeat-type').value;
+        const repeatWeekDay = Number(document.getElementById('ev-repeat-weekday').value);
+        const repeatMonthDay = Number(document.getElementById('ev-repeat-monthday').value);
+        const repeatEndDate = document.getElementById('ev-repeat-end').value;
+
+        if (repeatType !== 'none') {
+            if (!repeatEndDate) return alert("繰り返しの終了日を指定してください");
+            if (repeatEndDate < startDate) return alert("繰り返しの終了日は開始日以降にしてください");
+            endDate = startDate; // 繰り返し時は1日単位で展開
+        }
+
+        const remind = document.getElementById('ev-remind').checked;
+        const isAdmin = auth.currentUser.email === ADMIN_EMAIL;
+        const isLocked = isAdmin ? document.getElementById('ev-locked').checked : false;
+
+        const eventData = {
+            title,
+            category,
+            startDate,
+            endDate,
+            startTime,
+            endTime,
+            repeatType,
+            repeatWeekDay,
+            repeatMonthDay,
+            repeatEndDate: repeatType !== 'none' ? repeatEndDate : '',
+            remind,
+            isLocked,
+            updatedAt: serverTimestamp()
+        };
+
+        try {
+            if (editingEventId) {
+                await updateDoc(doc(db, "chatApp_sharedCalendar", editingEventId), eventData);
+            } else {
+                eventData.createdBy = auth.currentUser.email;
+                eventData.createdAt = serverTimestamp();
+                await addDoc(collection(db, "chatApp_sharedCalendar"), eventData);
+            }
+            selectedDateStr = startDate;
+            closeEventModal();
+        } catch (e) {
+            alert("予定の保存に失敗しました: " + e.message);
         }
     };
 
-    // タブ切り替え時にカレンダーを描画する処理を挟む
+    // 予定の削除
+    window.deleteCalendarEvent = async () => {
+        if (!editingEventId) return;
+        if (!confirm("この予定を削除しますか？")) return;
+        try {
+            await deleteDoc(doc(db, "chatApp_sharedCalendar", editingEventId));
+            closeEventModal();
+        } catch (e) {
+            alert("削除に失敗しました: " + e.message);
+        }
+    };
+
+    // 朝イチ・オープンチャット自動リマインド処理（重複送信防止付き）
+    async function checkDailyReminders() {
+        if (!auth.currentUser) return;
+        const todayStr = getTodayStr();
+        const logRef = doc(db, "chatApp_systemLogs", `reminder_${todayStr}`);
+
+        try {
+            const logSnap = await getDoc(logRef);
+            if (logSnap.exists()) return; // 今日すでに誰かが送信済みならスキップ
+
+            const calSnap = await getDocs(collection(db, "chatApp_sharedCalendar"));
+            const targetDate = parseDateStr(todayStr);
+            const targetDayOfWeek = targetDate.getDay();
+            const targetDayOfMonth = targetDate.getDate();
+
+            const todaysReminders = [];
+            calSnap.forEach(d => {
+                const ev = d.data();
+                if (!ev.remind || !ev.startDate) return;
+
+                let isMatch = false;
+                if (ev.repeatType && ev.repeatType !== 'none') {
+                    const endLimit = ev.repeatEndDate || ev.startDate;
+                    if (todayStr >= ev.startDate && todayStr <= endLimit) {
+                        if (ev.repeatType === 'daily') isMatch = true;
+                        if (ev.repeatType === 'weekly' && Number(ev.repeatWeekDay) === targetDayOfWeek) isMatch = true;
+                        if (ev.repeatType === 'monthly' && Number(ev.repeatMonthDay) === targetDayOfMonth) isMatch = true;
+                    }
+                } else {
+                    const endD = ev.endDate || ev.startDate;
+                    if (todayStr >= ev.startDate && todayStr <= endD) isMatch = true;
+                }
+
+                if (isMatch) todaysReminders.push(ev);
+            });
+
+            // まず送信済みフラグを記録（同時アクセスでの二重送信防止）
+            await setDoc(logRef, {
+                sentAt: serverTimestamp(),
+                triggeredBy: auth.currentUser.email,
+                count: todaysReminders.length
+            });
+
+            if (todaysReminders.length > 0) {
+                const lines = todaysReminders.map(ev => {
+                    const catLabel = (CATEGORY_STYLES[ev.category] || CATEGORY_STYLES.schedule).label;
+                    const timeText = (ev.startTime || ev.endTime) ? ` (${ev.startTime || ''}〜${ev.endTime || ''})` : '';
+                    return `・[${catLabel}] ${ev.title}${timeText}`;
+                });
+
+                const msgText = `📢 【本日の予定リマインド】\n${lines.join('\n')}`;
+                await addDoc(collection(db, `chatApp_chats/${OPEN_CHAT_ID}/messages`), {
+                    sender: auth.currentUser.email,
+                    text: msgText,
+                    timestamp: serverTimestamp(),
+                    isRead: false,
+                    isEdited: false,
+                    isPinned: false,
+                    reactions: {},
+                    bubbleColor: 'bg-navy-500'
+                });
+            }
+        } catch (e) {
+            console.warn("リマインドチェックエラー:", e);
+        }
+    }
+
+    // タブ切り替え時にカレンダーのリアルタイム監視を開始
     const oldSwitchTab = window.switchTab;
     window.switchTab = (tabId) => {
         oldSwitchTab(tabId);
-        if(tabId === 'calendar') renderCalendar();
+        if (tabId === 'calendar') {
+            startListeningCalendar();
+            renderCalendar();
+            renderDailyEvents(selectedDateStr);
+        }
     };
-</script>
+    </script>
 </body>
 </html>
