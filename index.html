@@ -495,6 +495,13 @@
                                 <div id="sound-knob" class="w-5 h-5 bg-white rounded-full absolute top-0.5 left-1 shadow transition-transform duration-300 transform translate-x-5"></div>
                             </button>
                         </div>
+                        <div class="mt-4">
+                            <p class="font-bold dark:text-white mb-2">📱 通知ウィジェット</p>
+                            <button onclick="openNotifierWidget()" class="w-full py-2 bg-indigo-100 hover:bg-indigo-200 dark:bg-slate-800 dark:hover:bg-slate-600 text-indigo-800 dark:text-indigo-200 text-sm font-bold rounded-xl border border-indigo-300 dark:border-slate-600 transition shadow-sm">
+                                ウィジェットを起動する
+                            </button>
+                            <p class="text-[10px] text-gray-500 mt-1.5 text-center">画面の端に小さく置いておくと、新着時に赤く光ります</p>
+                        </div>
                         <div>
                             <button id="request-notify-btn" class="w-full py-2 bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-600 text-gray-800 dark:text-gray-200 text-sm font-bold rounded-xl border border-gray-300 dark:border-slate-600 transition">
                                 💻 デスクトップ通知を許可する
@@ -580,6 +587,21 @@
     // 表示名キャッシュ（プライバシー保護のため、メアドではなく表示名を使う）
     const nameCache = new Map(); 
 
+    const notifierChannel = new BroadcastChannel('navy-chat-notifier');
+    
+    // 子アプリから「前面に出して！」と呼ばれた時の処理
+    notifierChannel.onmessage = (event) => {
+        if (event.data === 'FOCUS_PARENT') {
+            window.focus(); // 親アプリのウィンドウをアクティブ（全面）にする
+        }
+    };
+
+    // 子アプリを小さなポップアップウィンドウとして開く関数
+    window.openNotifierWidget = () => {
+        // 幅160px、高さ160pxの小さな独立ウィンドウとして開く
+        window.open('notifier.html', 'NavyNotifier', 'width=160,height=160,top=100,left=100,popup=yes');
+    };
+    
     const UI = {
         authScreen: document.getElementById('auth-screen'),
         mainScreen: document.getElementById('main-screen'),
@@ -940,6 +962,9 @@
                             if (document.visibilityState !== 'visible') {
                                 playNotificationSound();
                                 showDesktopNotification(`新着: ${fName}`, newestMsg.text);
+                            
+                                // ▼ここを追加: 新着が来たらウィジェットに「赤く光れ！」と信号を送る
+                                notifierChannel.postMessage('NEW_MESSAGE');
                             }
                         }
                     });
