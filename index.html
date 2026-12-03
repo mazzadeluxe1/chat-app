@@ -589,18 +589,27 @@
 
     const notifierChannel = new BroadcastChannel('navy-chat-notifier');
     
-    // 子アプリから「前面に出して！」と呼ばれた時の処理
+    // --- 子アプリ（通知ウィジェット）連携 ---
+    let notifierWin = null;
+    const notifierChannel = new BroadcastChannel('navy-chat-notifier');
+
     notifierChannel.onmessage = (event) => {
-        if (event.data === 'FOCUS_PARENT') {
-            window.focus(); // 親アプリのウィンドウをアクティブ（全面）にする
-        }
+        if (event.data === 'FOCUS_PARENT') window.focus();
+    };
+    window.addEventListener('message', (event) => {
+        if (event.data === 'FOCUS_PARENT') window.focus();
+    });
+
+    window.openNotifierWidget = () => {
+        notifierWin = window.open('notifier.html', 'NavyNotifier', 'width=170,height=170,top=100,left=100,popup=yes');
     };
 
-    // 子アプリを小さなポップアップウィンドウとして開く関数
-    window.openNotifierWidget = () => {
-        // 幅160px、高さ160pxの小さな独立ウィンドウとして開く
-        window.open('notifier.html', 'NavyNotifier', 'width=160,height=160,top=100,left=100,popup=yes');
-    };
+    function triggerNotifierAlert() {
+        notifierChannel.postMessage('NEW_MESSAGE');
+        if (notifierWin && !notifierWin.closed) {
+            notifierWin.postMessage('NEW_MESSAGE', '*');
+        }
+    }
     
     const UI = {
         authScreen: document.getElementById('auth-screen'),
@@ -732,6 +741,7 @@
                 listenToAnnouncements();
                 listenToFriendRequests();
                 listenToFriends();
+                listenToOpenChatNotifications();
                 checkDailyReminders();
             } catch(e) {
                 alert("データベースエラー: " + e.message);
@@ -958,13 +968,13 @@
                             const fName = cached ? cached.name : await getUserName(friendEmail);
                             showNewMessageToast(friendEmail, fName, newestMsg.text);
                             
-                            // 👇 ここを追加: 裏タブ時の通知処理
+                            // ポップアップウィンドウを赤くする（該当チャットを開いていなければ常に発動）
+                            triggerNotifierAlert();
+
+                            // 裏タブ時の通知音・デスクトップ通知
                             if (document.visibilityState !== 'visible') {
                                 playNotificationSound();
                                 showDesktopNotification(`新着: ${fName}`, newestMsg.text);
-                            
-                                // ▼ここを追加: 新着が来たらウィジェットに「赤く光れ！」と信号を送る
-                                notifierChannel.postMessage('NEW_MESSAGE');
                             }
                         }
                     });
@@ -1037,6 +1047,35 @@
 
     // --- チャット・オープンチャット・ピン留め機能 ---
     const OPEN_CHAT_ID = "global_open_chat_room";
+
+    let isInitialOpenChatLoad = true;
+    let unsubOpenChatNotify = null;
+
+    function listenToOpenChatNotifications() {
+        if (unsubOpenChatNotify) unsubOpenChatNotify();
+        isInitialOpenChatLoad = true;
+        const q = query(collection(db, `chatApp_chats/${OPEN_CHAT_ID}/messages`), orderBy("timestamp", "asc"));
+        unsubOpenChatNotify = onSnapshot(q, (snapshot) => {
+            if (isInitialOpenChatLoad) {
+                isInitialOpenChatLoad = false;
+                return;
+            }
+            snapshot.docChanges().forEach((change) => {
+                if (change.type === "added") {
+                    const msg = change.doc.data();
+                    const isChatOpen = !document.getElementById('tab-chat').classList.contains('hidden');
+                    if (msg.sender !== auth.currentUser.email && (!isChatOpen || currentChatId !== OPEN_CHAT_ID)) {
+                        triggerNotifierAlert();
+                        if (document.visibilityState !== 'visible') {
+                            playNotificationSound();
+                            showDesktopNotification("🌐 オープンチャット新着", msg.text || "新しい投稿があります");
+                        }
+                    }
+                }
+            });
+        });
+    }
+    
     let activeActionBar = null; // 現在開いているアクションバーを追跡
 
     // 🌐 オープンチャットを開く
