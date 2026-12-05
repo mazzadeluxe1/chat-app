@@ -404,8 +404,24 @@
                 <div class="bg-white dark:bg-slate-700 p-5 rounded-2xl shadow-sm border dark:border-slate-600">
                     <h3 class="text-sm font-bold text-gray-500 dark:text-gray-300 mb-4">プロフィールの変更</h3>
                     
-                    <label class="text-xs font-bold text-gray-500 dark:text-gray-400">プロフィールアイコン</label>
-                    <div id="emoji-selector" class="flex flex-wrap gap-2 mb-4 p-3 bg-gray-50 dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-600 h-32 overflow-y-auto">
+                    <!-- ▼ 追加: 現在のアイコンプレビュー＆画像選択エリア -->
+                    <div class="flex flex-col items-center mb-5">
+                        <div id="profile-avatar-preview" class="w-24 h-24 rounded-full bg-navy-50 dark:bg-slate-800 border-2 border-navy-500 shadow-md flex items-center justify-center text-4xl overflow-hidden mb-3">
+                            😊
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="file" id="profile-img-input" accept="image/*" class="hidden">
+                            <label for="profile-img-input" class="cursor-pointer bg-navy-100 hover:bg-navy-200 dark:bg-slate-600 dark:hover:bg-slate-500 text-navy-800 dark:text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs transition flex items-center gap-1">
+                                <span>📷</span><span>画像をアップロード</span>
+                            </label>
+                            <button type="button" id="remove-profile-img-btn" onclick="clearProfileImage()" class="hidden bg-gray-200 hover:bg-gray-300 dark:bg-slate-800 dark:hover:bg-slate-600 text-gray-700 dark:text-gray-300 text-xs font-bold px-3 py-2 rounded-xl transition">
+                                画像を解除
+                            </button>
+                        </div>
+                    </div>
+
+                    <label class="text-xs font-bold text-gray-500 dark:text-gray-400">または絵文字アイコンを選択</label>
+                    <div id="emoji-selector" class="flex flex-wrap gap-2 mb-4 mt-1 p-3 bg-gray-50 dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-600 h-32 overflow-y-auto">
                         <!-- JSで絵文字を並べます -->
                     </div>
                     
@@ -827,13 +843,16 @@
                     await setDoc(userRef, currentUserData);
                 }
 
-                document.getElementById('user-display-name').innerText = currentUserData.icon ? `${currentUserData.icon} ${currentUserData.name}` : currentUserData.name;
                 document.getElementById('profile-name').value = currentUserData.name;
                 document.getElementById('profile-friend-id').value = currentUserData.friendId;
                 document.getElementById('profile-status').value = currentUserData.statusMsg || "";
                 
-                // アイコンを描画
+                // アイコン・画像を描画
                 if (currentUserData.icon) selectedIcon = currentUserData.icon;
+                currentProfileImageUrl = currentUserData.photoURL || null;
+                selectedProfileImageFile = null;
+                updateHeaderProfileUI();
+                updateProfilePreviewUI();
                 if (typeof renderEmojiSelector === "function") renderEmojiSelector();
                 
                 // 検索拒否スイッチの初期化
@@ -899,36 +918,50 @@
         if (!/^[a-zA-Z0-9_]+$/.test(newId)) return alert("フレンドIDは半角英数字とアンダーバー(_)のみ使えます");
 
         const btn = document.getElementById('update-profile-btn');
-        btn.innerText = "確認中...";
+        btn.disabled = true;
+        btn.innerText = "更新中...";
         
         try {
             if (newId !== currentUserData.friendId) {
                 const q = query(collection(db, "chatApp_users"), where("friendId", "==", newId));
                 const snap = await getDocs(q);
                 if (!snap.empty) {
-                    btn.innerText = "プロフィールを更新";
                     return alert("このフレンドIDは既に使われています。別のIDにしてください。");
                 }
+            }
+
+            // 新しい画像が選ばれていればCloudinaryへアップロード
+            let finalPhotoURL = currentProfileImageUrl || "";
+            if (selectedProfileImageFile) {
+                btn.innerText = "画像をアップロード中...";
+                finalPhotoURL = await uploadImageToCloudinary(selectedProfileImageFile);
             }
 
             await updateDoc(doc(db, "chatApp_users", auth.currentUser.email), { 
                 name: newName, 
                 friendId: newId,
                 icon: selectedIcon,
+                photoURL: finalPhotoURL,
                 statusMsg: newStatus
             });
             
             currentUserData.name = newName;
             currentUserData.friendId = newId;
             currentUserData.icon = selectedIcon;
+            currentUserData.photoURL = finalPhotoURL;
             currentUserData.statusMsg = newStatus;
+
+            currentProfileImageUrl = finalPhotoURL || null;
+            selectedProfileImageFile = null;
             
-            document.getElementById('user-display-name').innerText = `${selectedIcon} ${newName}`;
-            btn.innerText = "プロフィールを更新";
+            updateHeaderProfileUI();
+            updateProfilePreviewUI();
             alert("プロフィールを更新しました！");
         } catch(e) {
-            btn.innerText = "プロフィールを更新";
             alert("エラー: " + e.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerText = "プロフィールを更新";
         }
     });
     
@@ -1124,12 +1157,16 @@
                     lastActiveText = "最終ログイン: 不明";
                 }
 
+                const avatarContent = friendInfo.photoURL 
+                    ? `<img src="${friendInfo.photoURL}" class="w-full h-full object-cover rounded-full">` 
+                    : `<span>${friendIcon}</span>`;
+
                 const div = document.createElement('div');
                 div.className = "flex justify-between items-center bg-white dark:bg-slate-700 p-3 rounded-xl shadow-sm border dark:border-slate-600";
                 div.innerHTML = `
                     <div class="flex items-center gap-3 overflow-hidden">
                         <div class="relative min-w-10 min-h-10 w-10 h-10 bg-navy-50 dark:bg-slate-600 rounded-full flex items-center justify-center text-2xl border dark:border-slate-500 shadow-sm">
-                            ${friendIcon}
+                            ${avatarContent}
                             ${onlineMark}
                         </div>
                         <div class="flex flex-col truncate">
@@ -1247,15 +1284,23 @@
                 let senderDisplayName = "自分";
                 let senderIcon = "👤";
 
+                let senderPhotoURL = null;
+
                 if (!isMine) {
                     if (isGlobal) {
                         if (!globalNames[msg.sender]) {
-                            const uName = await getUserName(msg.sender);
-                            const uCached = nameCache.get(msg.sender);
-                            globalNames[msg.sender] = { name: uName, icon: (uCached && uCached.icon) ? uCached.icon : "👤" };
+                            const uSnap = await getDoc(doc(db, "chatApp_users", msg.sender));
+                            if (uSnap.exists()) {
+                                const uData = uSnap.data();
+                                nameCache.set(msg.sender, uData);
+                                globalNames[msg.sender] = { name: uData.name, icon: uData.icon || "👤", photoURL: uData.photoURL || null };
+                            } else {
+                                globalNames[msg.sender] = { name: msg.sender.split('@')[0], icon: "👤", photoURL: null };
+                            }
                         }
                         senderDisplayName = globalNames[msg.sender].name;
                         senderIcon = globalNames[msg.sender].icon;
+                        senderPhotoURL = globalNames[msg.sender].photoURL;
                     } else {
                         senderDisplayName = friendName;
                     }
@@ -1263,8 +1308,14 @@
                     senderDisplayName = currentUserData.name;
                 }
 
-                if (!isGlobal && !isMine && !msg.isRead && isChatOpen) {
-                    updateDoc(doc(db, `chatApp_chats/${currentChatId}/messages`, msgId), { isRead: true }).catch(() => {});
+                if (isGlobal && !isMine) {
+                    const nameLabel = document.createElement('div');
+                    nameLabel.className = "flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 mb-0.5 ml-1";
+                    const miniAvatar = senderPhotoURL
+                        ? `<img src="${senderPhotoURL}" class="w-4 h-4 rounded-full object-cover">`
+                        : `<span>${senderIcon}</span>`;
+                    nameLabel.innerHTML = `${miniAvatar}<span>${senderDisplayName}</span>`;
+                    wrapper.appendChild(nameLabel);
                 }
 
                 const wrapper = document.createElement('div');
@@ -1761,20 +1812,113 @@
         }
     });
 
-    // --- フェーズ2：絵文字選択とオンライン状態管理 ---
+    // --- フェーズ2：絵文字選択・プロフィール画像・オンライン状態管理 ---
     const EMOJIS = ['😊','😎','😂','🤔','🥺','😴','🥰','🥳','👻','👽','🤖','🐱','🐶','🐰','🦊','🐯','🐸','🐷','🐧','🏀','⚽','🎮','🎧','🎸','🎨','🍕','🍔','🍩','🍣','✨','🔥','💧','🌟','🌸','🍀'];
-    selectedIcon = '😊';
+    let selectedIcon = '😊';
+    let selectedProfileImageFile = null; // 新しく選ばれた画像ファイル
+    let currentProfileImageUrl = null;   // 保存済みの画像URL
 
+    // 画像を中央で正方形に切り抜き＆コンパクトに圧縮する関数 (300x300px)
+    async function cropAndCompressAvatar(file, size = 300) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = (event) => {
+                const img = new Image();
+                img.src = event.target.result;
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+
+                    // 短辺に合わせて中央を正方形に切り抜く計算
+                    const minSide = Math.min(img.width, img.height);
+                    const sx = (img.width - minSide) / 2;
+                    const sy = (img.height - minSide) / 2;
+
+                    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+                    canvas.toBlob((blob) => {
+                        resolve(new File([blob], "avatar.jpg", { type: 'image/jpeg' }));
+                    }, 'image/jpeg', 0.8);
+                };
+            };
+            reader.onerror = err => reject(err);
+        });
+    }
+
+    // プロフィール画面の丸型プレビューを更新
+    window.updateProfilePreviewUI = (previewDataUrl = null) => {
+        const previewBox = document.getElementById('profile-avatar-preview');
+        const removeBtn = document.getElementById('remove-profile-img-btn');
+        if (!previewBox) return;
+
+        if (previewDataUrl) {
+            previewBox.innerHTML = `<img src="${previewDataUrl}" class="w-full h-full object-cover">`;
+            removeBtn.classList.remove('hidden');
+        } else if (currentProfileImageUrl) {
+            previewBox.innerHTML = `<img src="${currentProfileImageUrl}" class="w-full h-full object-cover">`;
+            removeBtn.classList.remove('hidden');
+        } else {
+            previewBox.innerHTML = `<span>${selectedIcon}</span>`;
+            removeBtn.classList.add('hidden');
+        }
+    };
+
+    // ヘッダー（画面上部）の自分のアイコン＆名前表示を更新
+    window.updateHeaderProfileUI = () => {
+        const headerEl = document.getElementById('user-display-name');
+        if (!headerEl || !currentUserData) return;
+        const avatarHTML = currentUserData.photoURL
+            ? `<img src="${currentUserData.photoURL}" class="w-6 h-6 rounded-full object-cover inline-block border border-white/40">`
+            : `<span>${currentUserData.icon || '😊'}</span>`;
+        headerEl.innerHTML = `<div class="inline-flex items-center justify-center gap-1.5">${avatarHTML}<span>${currentUserData.name}</span></div>`;
+    };
+
+    // 画像ファイルを解除して絵文字に戻す
+    window.clearProfileImage = () => {
+        selectedProfileImageFile = null;
+        currentProfileImageUrl = null;
+        document.getElementById('profile-img-input').value = "";
+        updateProfilePreviewUI();
+        renderEmojiSelector();
+    };
+
+    // プロフィール画像が選択されたときの処理
+    document.getElementById('profile-img-input').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) return alert('画像ファイルを選択してください');
+
+        selectedProfileImageFile = await cropAndCompressAvatar(file, 300);
+
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            updateProfilePreviewUI(ev.target.result);
+            renderEmojiSelector(); // 絵文字の選択枠を外す
+        };
+        reader.readAsDataURL(selectedProfileImageFile);
+    });
+
+    // 絵文字一覧の描画（絵文字を選んだら画像選択を解除する）
     window.renderEmojiSelector = () => {
         const container = document.getElementById('emoji-selector');
         if(!container) return;
         container.innerHTML = '';
+        const hasImage = Boolean(selectedProfileImageFile || currentProfileImageUrl);
+
         EMOJIS.forEach(emoji => {
             const btn = document.createElement('button');
-            btn.className = `text-2xl p-2 rounded-lg hover:bg-gray-200 dark:hover:bg-slate-600 transition ${selectedIcon === emoji ? 'bg-blue-200 dark:bg-blue-900 border border-blue-500 shadow-sm scale-110' : ''}`;
+            btn.type = "button";
+            const isSelected = !hasImage && selectedIcon === emoji;
+            btn.className = `text-2xl p-2 rounded-lg hover:bg-gray-200 dark:hover:bg-slate-600 transition ${isSelected ? 'bg-blue-200 dark:bg-blue-900 border border-blue-500 shadow-sm scale-110' : ''}`;
             btn.innerText = emoji;
             btn.onclick = () => {
                 selectedIcon = emoji;
+                selectedProfileImageFile = null;
+                currentProfileImageUrl = null;
+                document.getElementById('profile-img-input').value = "";
+                updateProfilePreviewUI();
                 renderEmojiSelector();
             };
             container.appendChild(btn);
