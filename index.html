@@ -586,9 +586,7 @@
     const notifiedMsgIds = new Set(); // お知らせ済みメッセージID
     let toastTimer = null;
     // 表示名キャッシュ（プライバシー保護のため、メアドではなく表示名を使う）
-    const nameCache = new Map(); 
-
-    const notifierChannel = new BroadcastChannel('navy-chat-notifier');
+    const nameCache = new Map();
     
     // --- 子アプリ（通知ウィジェット）連携 ---
     let notifierWin = null;
