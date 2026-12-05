@@ -620,6 +620,25 @@
         tabs: ['friends', 'profile', 'settings', 'admin']
     };
 
+    // 画像をCloudinaryにアップロードして、URLを受け取る関数
+    async function uploadImageToCloudinary(file) {
+        const cloudName = "lyp4tojx"; 
+        const uploadPreset = "navy_chat_preset";
+
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('upload_preset', uploadPreset);
+
+        // Cloudinaryのサーバーへ送信
+        const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        return data.secure_url; 
+    }
+    
     window.switchTab = (tabId) => {
         UI.tabs.forEach(t => document.getElementById(`tab-${t}`).classList.add('hidden'));
         document.getElementById(`tab-${tabId}`).classList.remove('hidden');
