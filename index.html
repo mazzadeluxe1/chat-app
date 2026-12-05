@@ -363,7 +363,25 @@
                     <button onclick="sendPoll()" class="w-full bg-teal-500 text-white py-3 rounded-xl font-bold shadow hover:bg-teal-600 transition">アンケートを送信</button>
                 </div>
 
+                <!-- ▼ 追加: 送信前の画像プレビュー枠 -->
+                <div id="image-preview-bar" class="hidden bg-gray-100 dark:bg-slate-700 px-4 py-3 border-t dark:border-slate-600 flex flex-col relative">
+                    <p class="text-xs font-bold text-gray-500 dark:text-gray-300 mb-2">添付画像プレビュー</p>
+                    <div class="relative inline-block w-24 h-24">
+                        <img id="preview-img-tag" src="" class="w-full h-full object-cover rounded-xl border-2 border-navy-500 shadow-sm">
+                        <button type="button" onclick="cancelImage()" class="absolute -top-2 -right-2 bg-gray-800 text-white w-6 h-6 rounded-full font-bold flex items-center justify-center shadow-lg hover:bg-gray-700">✕</button>
+                    </div>
+                </div>
+
+                <!-- アンケートモーダルなどは元のまま配置 -->
                 <div class="p-3 bg-white dark:bg-slate-800 border-t dark:border-slate-700 flex items-end gap-2 relative">
+                    <!-- ▼ 追加: 画像選択用の隠しinput -->
+                    <input type="file" id="image-upload-input" accept="image/*" class="hidden">
+                    
+                    <!-- ▼ 追加: 画像添付ボタン -->
+                    <label for="image-upload-input" class="p-3 bg-gray-100 dark:bg-slate-700 text-gray-600 dark:text-gray-300 rounded-full hover:bg-gray-200 dark:hover:bg-slate-600 transition flex-shrink-0 cursor-pointer">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    </label>
+
                     <button id="open-poll-btn" onclick="togglePollModal()" class="hidden p-3 bg-teal-50 dark:bg-slate-700 text-teal-600 dark:text-teal-400 rounded-full hover:bg-teal-100 transition flex-shrink-0">
                         📊
                     </button>
@@ -372,6 +390,13 @@
                         <svg class="w-6 h-6 ml-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
                     </button>
                 </div>
+            </div>
+
+            <!-- ▼ 追加: 画像拡大表示用ビューア（タブの一番下に追加） -->
+            <div id="image-viewer-modal" class="hidden fixed inset-0 bg-black/90 z-[60] flex items-center justify-center p-4 backdrop-blur-sm cursor-zoom-out" onclick="closeImageViewer()">
+                <button type="button" class="absolute top-4 right-4 text-white text-3xl font-bold p-2 hover:text-gray-300">✕</button>
+                <img id="image-viewer-img" src="" class="max-w-full max-h-[90vh] object-contain rounded shadow-2xl cursor-default" onclick="event.stopPropagation()">
+            </div>
             </div>
 
             <!-- プロフィールタブ -->
@@ -652,8 +677,76 @@
         currentChatId = null;
         if(unsubChat) unsubChat();
         cancelReply();
+        if(typeof cancelImage === 'function') cancelImage();
     };
 
+    // --- 画像添付・圧縮機能 ---
+    let selectedImageFile = null;
+
+    // 画像キャンセル
+    window.cancelImage = () => {
+        selectedImageFile = null;
+        document.getElementById('image-upload-input').value = "";
+        document.getElementById('image-preview-bar').classList.add('hidden');
+    };
+
+    // クライアント側での画像圧縮処理 (Canvas利用)
+    async function compressImage(file, maxSize = 1000) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = (event) => {
+                const img = new Image();
+                img.src = event.target.result;
+                img.onload = () => {
+                    let w = img.width;
+                    let h = img.height;
+                    // 最大サイズを超えていたら縮小
+                    if (w > maxSize || h > maxSize) {
+                        if (w > h) { h = Math.round((h * maxSize) / w); w = maxSize; } 
+                        else { w = Math.round((w * maxSize) / h); h = maxSize; }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    // JPEGとして圧縮 (画質0.7)
+                    canvas.toBlob((blob) => { resolve(new File([blob], file.name, { type: 'image/jpeg' })); }, 'image/jpeg', 0.7);
+                };
+            };
+            reader.onerror = error => reject(error);
+        });
+    }
+
+    // 画像が選択されたときのプレビュー表示
+    document.getElementById('image-upload-input').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) return alert('画像ファイルを選択してください');
+
+        // 圧縮処理を挟む
+        selectedImageFile = await compressImage(file);
+        
+        // プレビュー表示
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            document.getElementById('preview-img-tag').src = e.target.result;
+            document.getElementById('image-preview-bar').classList.remove('hidden');
+        };
+        reader.readAsDataURL(selectedImageFile);
+    });
+
+    // 画像ビューアの開閉
+    window.openImageViewer = (url) => {
+        document.getElementById('image-viewer-img').src = url;
+        document.getElementById('image-viewer-modal').classList.remove('hidden');
+    };
+    window.closeImageViewer = () => {
+        document.getElementById('image-viewer-modal').classList.add('hidden');
+        document.getElementById('image-viewer-img').src = "";
+    };
+    
     // リプライのセット・解除
     window.setReply = (msgId, senderName, text) => {
         replyingTo = { id: msgId, senderName, text };
@@ -1285,6 +1378,13 @@
                 } else {
                     // 👇 通常メッセージのUI構築
                     bubble.className = `max-w-[75%] md:max-w-md rounded-2xl p-3 text-sm shadow-sm break-words whitespace-pre-wrap cursor-pointer select-none ${isMine ? `${myColor} text-white rounded-br-none` : 'bg-white dark:bg-slate-700 dark:text-white border dark:border-slate-600 rounded-bl-none'}`;
+                    // 👇 追加: 画像のレンダリング
+                    if (msg.imageUrl) {
+                        const imgWrap = document.createElement('div');
+                        imgWrap.className = msg.text ? "mb-2" : ""; // テキストがある場合は下に余白
+                        imgWrap.innerHTML = `<img src="${msg.imageUrl}" loading="lazy" class="max-w-full h-auto max-h-64 object-cover rounded-xl border border-black/10 dark:border-white/10 cursor-zoom-in" onclick="event.stopPropagation(); openImageViewer('${msg.imageUrl}')">`;
+                        bubble.appendChild(imgWrap);
+                    }
                     bubble.onclick = (e) => {
                         e.stopPropagation();
                         if (activeActionBar && activeActionBar !== actionBar) closeActionBar();
@@ -1998,30 +2098,62 @@
     const newSendBtn = oldSendBtn.cloneNode(true);
     oldSendBtn.parentNode.replaceChild(newSendBtn, oldSendBtn);
 
+    // 送信処理（画像対応版）
     newSendBtn.addEventListener('click', async () => {
         const input = document.getElementById('chat-input');
-        if (!input.value.trim() || !currentChatId) return;
+        const textValue = input.value.trim();
+        
+        if (!textValue && !selectedImageFile) return; // テキストも画像もない場合は何もしない
+        if (!currentChatId) return;
+
+        // 連打防止・ローディング表示
+        const originalBtnHTML = newSendBtn.innerHTML;
+        newSendBtn.disabled = true;
+        newSendBtn.innerHTML = `<svg class="animate-spin w-5 h-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>`;
+        input.disabled = true;
         
         const myBubbleColor = (currentUserData && currentUserData.bubbleColor) ? currentUserData.bubbleColor : 'bg-navy-500';
-        
-        const msgData = {
-            sender: auth.currentUser.email,
-            text: input.value.trim(),
-            timestamp: serverTimestamp(),
-            isRead: false,
-            isEdited: false,
-            isPinned: false,
-            reactions: {},
-            bubbleColor: myBubbleColor
-        };
-        if (replyingTo) msgData.replyTo = replyingTo;
-        
-        await addDoc(collection(db, `chatApp_chats/${currentChatId}/messages`), msgData);
-        input.value = "";
-        cancelReply();
-        setTimeout(() => { input.style.height = 'auto'; }, 50);
-    });
+        let imageUrl = null;
 
+        try {
+            // 画像があれば先にCloudinaryへアップロード
+            if (selectedImageFile) {
+                // ※ここに前回作成した uploadImageToCloudinary 関数がある前提です
+                imageUrl = await uploadImageToCloudinary(selectedImageFile);
+            }
+
+            const msgData = {
+                sender: auth.currentUser.email,
+                text: textValue,
+                timestamp: serverTimestamp(),
+                isRead: false,
+                isEdited: false,
+                isPinned: false,
+                reactions: {},
+                bubbleColor: myBubbleColor
+            };
+            if (replyingTo) msgData.replyTo = replyingTo;
+            if (imageUrl) msgData.imageUrl = imageUrl;
+            
+            await addDoc(collection(db, `chatApp_chats/${currentChatId}/messages`), msgData);
+            
+            // 入力欄とプレビューの初期化
+            input.value = "";
+            cancelImage();
+            cancelReply();
+            setTimeout(() => { input.style.height = 'auto'; }, 50);
+
+        } catch (error) {
+            alert("送信に失敗しました。");
+            console.error(error);
+        } finally {
+            // ボタン復元
+            newSendBtn.disabled = false;
+            newSendBtn.innerHTML = originalBtnHTML;
+            input.disabled = false;
+            input.focus();
+        }
+    });
     document.getElementById('chat-input').addEventListener('keydown', (e) => {
         if (e.isComposing) return;
         if (e.key === 'Enter') {
